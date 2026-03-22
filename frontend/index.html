@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Travel Buddy — AI-Powered India Trip Planner</title>
+  <meta name="description" content="Plan trips anywhere in India with AI. Get day-wise itineraries, budget estimates, hotel finder, interactive map and more — for every Indian traveler." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌏</text></svg>" />
+  <link rel="stylesheet" href="/src/css/main.css" />
+  <style>
+    /* Landing-specific styles */
+    .hero-content { position: relative; z-index: 1; max-width: 700px; }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 8px 16px; border-radius: var(--r-full);
+      background: rgba(99,102,241,0.15); border: 1px solid rgba(99,102,241,0.3);
+      font-size: 0.85rem; font-weight: 600; color: #818cf8; margin-bottom: 24px;
+    }
+    .hero-badge .dot { width: 8px; height: 8px; background: #10b981; border-radius: 50%; animation: pulse-glow 2s infinite; }
+    .hero-title { margin-bottom: 20px; }
+    .hero-subtitle { font-size: 1.15rem; color: var(--text-secondary); max-width: 540px; margin-bottom: 36px; line-height: 1.7; }
+    .hero-cta { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 48px; }
+    .quick-planner {
+      background: var(--bg-glass); backdrop-filter: blur(20px);
+      border: 1px solid var(--border); border-radius: var(--r-2xl);
+      padding: 28px; max-width: 680px; margin-top: 40px;
+    }
+    .quick-planner h3 { margin-bottom: 20px; font-size: 1.1rem; }
+    .planner-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .hero-stats { display: flex; gap: 40px; flex-wrap: wrap; margin-top: 36px; }
+    .hero-stat-value { font-size: 1.5rem; font-weight: 800; font-family: var(--font-display); }
+    .hero-stat-label { font-size: 0.8rem; color: var(--text-muted); margin-top: 2px; }
+
+    /* Feature cards */
+    .features-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+    .feature-card {
+      padding: 28px; border-radius: var(--r-xl);
+      background: var(--bg-card); border: 1px solid var(--border);
+      transition: var(--transition);
+    }
+    .feature-card:hover { transform: translateY(-6px); box-shadow: var(--shadow-lg); border-color: var(--border-strong); }
+    .feature-icon {
+      width: 52px; height: 52px; border-radius: var(--r-lg);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px; margin-bottom: 16px;
+    }
+    .feature-card p { margin-top: 8px; font-size: 0.9rem; line-height: 1.6; }
+
+    /* Destinations preview */
+    .dest-preview { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    .dest-mini {
+      border-radius: var(--r-xl); overflow: hidden;
+      height: 280px; position: relative; cursor: pointer;
+      transition: var(--transition);
+    }
+    .dest-mini:hover { transform: scale(1.03); box-shadow: var(--shadow-lg); }
+    .dest-mini-bg {
+      width: 100%; height: 100%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 4rem;
+      position: relative;
+    }
+    .dest-mini-gradient {
+      position: absolute; inset: 0;
+      background: linear-gradient(to top, rgba(0,0,0,0.8) 0%, transparent 60%);
+    }
+    .dest-mini-info { position: absolute; bottom: 0; left: 0; right: 0; padding: 16px; }
+    .dest-mini-info h4 { color: white; font-size: 1rem; }
+    .dest-mini-info small { color: rgba(255,255,255,0.6); font-size: 0.8rem; }
+
+    /* Travel modes */
+    .modes-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; }
+    .mode-card {
+      text-align: center; padding: 24px 16px;
+      border-radius: var(--r-xl); background: var(--bg-card);
+      border: 1px solid var(--border); cursor: pointer;
+      transition: var(--transition-spring);
+    }
+    .mode-card:hover { transform: translateY(-4px) scale(1.05); border-color: var(--indigo); background: rgba(99,102,241,0.08); }
+    .mode-card .mode-icon { font-size: 2.5rem; margin-bottom: 12px; display: block; }
+    .mode-card p { font-size: 0.8rem; color: var(--text-muted); margin-top: 4px; }
+
+    /* AI suggestions strip */
+    .suggestions-strip {
+      display: flex; gap: 12px; overflow-x: auto; padding-bottom: 12px;
+      scrollbar-width: none;
+    }
+    .suggestions-strip::-webkit-scrollbar { display: none; }
+    .suggestion-chip {
+      flex-shrink: 0; padding: 10px 20px;
+      border-radius: var(--r-full); background: var(--bg-card);
+      border: 1px solid var(--border); cursor: pointer;
+      font-size: 0.875rem; font-weight: 500; color: var(--text-secondary);
+      transition: var(--transition); white-space: nowrap;
+    }
+    .suggestion-chip:hover { background: rgba(99,102,241,0.1); border-color: var(--indigo); color: var(--text-accent); }
+
+    /* CTA section */
+    .cta-section {
+      background: var(--grad-primary);
+      border-radius: var(--r-2xl);
+      padding: 64px 48px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .cta-section h2 { color: white; }
+    .cta-section p { color: rgba(255,255,255,0.8); max-width: 480px; margin: 12px auto 28px; }
+    .cta-badges { display: flex; justify-content: center; gap: 12px; margin-top: 24px; flex-wrap: wrap; }
+    .cta-badge { padding: 6px 16px; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.2); border-radius: var(--r-full); font-size: 0.8rem; color: white; }
+
+    /* Footer */
+    .footer { padding: 48px 0 80px; border-top: 1px solid var(--border); }
+    .footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 40px; }
+    .footer-logo { font-family: var(--font-display); font-size: 1.25rem; font-weight: 700; margin-bottom: 12px; }
+    .footer-links { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+    .footer-links a { color: var(--text-secondary); font-size: 0.9rem; transition: var(--transition); }
+    .footer-links a:hover { color: var(--text-accent); }
+    .footer-title { font-weight: 600; font-size: 0.9rem; margin-bottom: 16px; color: var(--text-primary); }
+    .footer-bottom { padding-top: 32px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; margin-top: 40px; }
+    .footer-bottom p { font-size: 0.85rem; color: var(--text-muted); }
+
+    /* Mobile hero adjustments */
+    @media (max-width: 768px) {
+      .planner-grid { grid-template-columns: 1fr; }
+      .features-grid { grid-template-columns: 1fr; }
+      .dest-preview { grid-template-columns: repeat(2, 1fr); }
+      .modes-grid { grid-template-columns: repeat(3, 1fr); }
+      .footer-grid { grid-template-columns: 1fr 1fr; }
+      .hero-cta .btn-lg { flex: 1; min-width: 140px; }
+      .cta-section { padding: 40px 24px; }
+    }
+    @media (max-width: 480px) {
+      .dest-preview { grid-template-columns: 1fr 1fr; }
+      .modes-grid { grid-template-columns: repeat(2, 1fr); }
+      .footer-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Navigation -->
+  <nav class="navbar" id="navbar">
+    <a class="nav-logo" href="/">
+      <div class="logo-icon">🌏</div>
+      <span>Travel<span class="gradient-text">Buddy</span></span>
+    </a>
+    <div class="nav-links">
+      <a href="/src/pages/planner.html" class="nav-link">✈️ Plan Trip</a>
+      <a href="/src/pages/explore.html" class="nav-link">🗺️ Explore</a>
+      <a href="/src/pages/hotels.html" class="nav-link">🏨 Hotels</a>
+
+      <a href="/src/pages/map.html" class="nav-link">🗺️ Map</a>
+      <a href="/src/pages/tracker.html" class="nav-link">📊 Tracker</a>
+    </div>
+    <div class="nav-actions">
+      <button class="theme-toggle" id="theme-toggle" title="Toggle dark/light mode">🌙</button>
+      <div id="nav-user-menu" style="display:none; align-items:center; gap:8px;">
+        <a href="/src/pages/dashboard.html" class="btn btn-secondary btn-sm">👤 <span id="nav-user-name"></span></a>
+        <button onclick="logout()" class="btn btn-sm" style="color:var(--text-muted)">Logout</button>
+      </div>
+      <a id="nav-auth-btn" href="/src/pages/auth.html" class="btn btn-primary btn-sm">Get Started</a>
+    </div>
+    <button class="hamburger" id="hamburger" aria-label="Menu">
+      <span></span><span></span><span></span>
+    </button>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="hero-orb hero-orb-1"></div>
+    <div class="hero-orb hero-orb-2"></div>
+    <div class="hero-orb hero-orb-3"></div>
+    <div class="container">
+      <div class="hero-content animate-fade-up">
+        <div class="hero-badge">
+          <span class="dot"></span>
+          🤖 AI-Powered Trip Planner for All of India
+        </div>
+        <h1 class="hero-title">
+          Explore India<br />
+          <span class="gradient-text">Like Never Before</span>
+        </h1>
+        <p class="hero-subtitle">
+          Plan any trip in India with AI — from Leh-Ladakh to Kanyakumari. Get day-wise itineraries, budget estimates, hotel finder, interactive maps and hidden gems.
+        </p>
+        <div class="hero-cta">
+          <a href="/src/pages/planner.html" class="btn btn-primary btn-lg">🗺️ Plan My Trip</a>
+          <a href="/src/pages/explore.html" class="btn btn-secondary btn-lg">🔍 Explore Destinations</a>
+        </div>
+        <div class="hero-stats">
+          <div class="hero-stat"><div class="hero-stat-value gradient-text">500+</div><div class="hero-stat-label">Destinations Across India</div></div>
+          <div class="hero-stat"><div class="hero-stat-value gradient-text">AI</div><div class="hero-stat-label">Itinerary Generator</div></div>
+          <div class="hero-stat"><div class="hero-stat-value gradient-text">₹0</div><div class="hero-stat-label">Free to Use</div></div>
+          <div class="hero-stat"><div class="hero-stat-value gradient-text">28</div><div class="hero-stat-label">States & 8 UTs Covered</div></div>
+        </div>
+      </div>
+
+      <!-- Quick Planner Card -->
+      <div class="quick-planner animate-fade-up delay-3">
+        <h3>⚡ Quick Plan — Where to?</h3>
+        <div class="planner-grid">
+          <div class="input-group">
+            <span class="input-icon">📍</span>
+            <input type="text" class="form-input" id="quick-source" placeholder="From (e.g. Bhubaneswar)" value="Bhubaneswar" />
+          </div>
+          <div class="input-group">
+            <span class="input-icon">🏁</span>
+            <input type="text" class="form-input" id="quick-dest" placeholder="To (e.g. Puri)" />
+          </div>
+          <select class="form-select" id="quick-duration">
+            <option value="1-day">1 Day Trip</option>
+            <option value="2-day" selected>2 Day Trip</option>
+            <option value="3-day">3 Day Trip</option>
+          </select>
+          <select class="form-select" id="quick-mode">
+            <option value="bike">🏍️ Bike</option>
+            <option value="car">🚗 Car</option>
+            <option value="train">🚂 Train</option>
+            <option value="bus">🚌 Bus</option>
+          </select>
+        </div>
+        <div style="display:flex; gap:12px; margin-top:16px; align-items:center;">
+          <div class="input-group" style="flex:1;">
+            <span class="input-icon">💰</span>
+            <input type="number" class="form-input" id="quick-budget" placeholder="Budget (₹)" value="3000" />
+          </div>
+          <button class="btn btn-primary" id="quick-plan-btn" style="flex-shrink:0; min-width:140px;">
+            🤖 Generate AI Plan
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-sm">
+    <div class="container">
+      <p class="text-muted text-sm" style="margin-bottom:12px;">✨ Popular trips across India:</p>
+      <div class="suggestions-strip">
+        <div class="suggestion-chip" onclick="quickFill('Delhi','Jaipur','3-day','train',6000)">🏰 Delhi→Jaipur</div>
+        <div class="suggestion-chip" onclick="quickFill('Mumbai','Goa','3-day','flight',12000)">🏖️ Mumbai→Goa</div>
+        <div class="suggestion-chip" onclick="quickFill('Bangalore','Coorg','2-day','car',5000)">☕ BLR→Coorg</div>
+        <div class="suggestion-chip" onclick="quickFill('Delhi','Manali','5-day','bus',10000)">🏔️ Delhi→Manali</div>
+        <div class="suggestion-chip" onclick="quickFill('Chennai','Pondicherry','2-day','bike',3000)">🇫🇷 Chennai→Pondy</div>
+        <div class="suggestion-chip" onclick="quickFill('Kolkata','Darjeeling','3-day','train',6000)">🍵 Kolkata→Darjeeling</div>
+        <div class="suggestion-chip" onclick="quickFill('Delhi','Varanasi','3-day','train',5000)">🕯️ Delhi→Varanasi</div>
+        <div class="suggestion-chip" onclick="quickFill('Hyderabad','Hampi','2-day','bus',4000)">🏛️ HYD→Hampi</div>
+        <div class="suggestion-chip" onclick="quickFill('Leh','Nubra Valley','2-day','bike',8000)">⛰️ Leh→Nubra Valley</div>
+        <div class="suggestion-chip" onclick="quickFill('Kochi','Alleppey','1-day','car',2500)">🛶 Kochi→Alleppey</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Travel Modes -->
+  <section class="section-sm">
+    <div class="container">
+      <div class="section-header">
+        <div class="section-tag">🚀 Travel Modes</div>
+        <h2>How do you want to travel?</h2>
+        <p>Choose your adventure style — from thrilling bike trips to comfortable train journeys</p>
+      </div>
+      <div class="modes-grid">
+        <div class="mode-card" onclick="selectMode('bike')" data-reveal>
+          <span class="mode-icon">🏍️</span>
+          <h4>Bike Trip</h4>
+          <p>Fuel estimate + scenic routes</p>
+        </div>
+        <div class="mode-card" onclick="selectMode('car')" data-reveal>
+          <span class="mode-icon">🚗</span>
+          <h4>Car Trip</h4>
+          <p>Comfortable & family-friendly</p>
+        </div>
+        <div class="mode-card" onclick="selectMode('train')" data-reveal>
+          <span class="mode-icon">🚂</span>
+          <h4>Train Journey</h4>
+          <p>Routes, stops & timing</p>
+        </div>
+        <div class="mode-card" onclick="selectMode('bus')" data-reveal>
+          <span class="mode-icon">🚌</span>
+          <h4>Bus Route</h4>
+          <p>OSRTC budget travel</p>
+        </div>
+        <div class="mode-card" onclick="selectMode('flight')" data-reveal>
+          <span class="mode-icon">✈️</span>
+          <h4>Flight</h4>
+          <p>Long-distance trips</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section class="section">
+    <div class="container">
+      <div class="section-header" data-reveal>
+        <div class="section-tag">🧠 AI Features</div>
+        <h2>Your Smartest Travel Companion</h2>
+        <p>Powered by AI — planning trips, estimating budgets, and finding hidden gems like a local expert</p>
+      </div>
+      <div class="features-grid">
+        <div class="feature-card" data-reveal>
+          <div class="feature-icon" style="background:rgba(99,102,241,0.15);">🗺️</div>
+          <h4>AI Trip Planner</h4>
+          <p>Enter source, destination & budget. Get AI day-wise itinerary with food stops, scenic spots, and interest-based suggestions for anywhere in India.</p>
+          <a href="/src/pages/planner.html" class="btn btn-outline btn-sm mt-4">Plan Now →</a>
+        </div>
+        <div class="feature-card" data-reveal>
+          <div class="feature-icon" style="background:rgba(16,185,129,0.15);">💰</div>
+          <h4>Budget Calculator</h4>
+          <p>Know your trip cost before you go. Low/Mid/Luxury tiers with city-tier pricing for metro, hill, beach and heritage destinations across India.</p>
+          <a href="/src/pages/budget.html" class="btn btn-outline btn-sm mt-4">Calculate →</a>
+        </div>
+        <div class="feature-card" data-reveal>
+          <div class="feature-icon" style="background:rgba(6,182,212,0.15);">🌏</div>
+          <h4>Explore India</h4>
+          <p>36 curated destinations across 5 categories — beaches, hills, temples, hidden gems and heritage — spanning 20+ Indian states.</p>
+          <a href="/src/pages/explore.html" class="btn btn-outline btn-sm mt-4">Explore →</a>
+        </div>
+        <div class="feature-card" data-reveal>
+          <div class="feature-icon" style="background:rgba(249,115,22,0.15);">🏨</div>
+          <h4>Hotel Finder</h4>
+          <p>Find budget hotels, hostels, resorts and palaces across India. Book instantly on MakeMyTrip, Agoda, Booking.com, OYO, or Zostel.</p>
+          <a href="/src/pages/hotels.html" class="btn btn-outline btn-sm mt-4">Find Hotels →</a>
+        </div>
+        <div class="feature-card" data-reveal>
+          <div class="feature-icon" style="background:rgba(139,92,246,0.15);">🗺️</div>
+          <h4>Interactive Map</h4>
+          <p>Visualize your route on a live map with tourist spots, hotels, food spots and hidden gems marked. Draw routes between any two Indian cities.</p>
+          <a href="/src/pages/map.html" class="btn btn-outline btn-sm mt-4">Open Map →</a>
+        </div>
+        <div class="feature-card" data-reveal>
+          <div class="feature-icon" style="background:rgba(244,63,94,0.15);">📊</div>
+          <h4>Budget Tracker</h4>
+          <p>Log expenses as you travel — food, hotel, transport, activities. See daily and category charts. Export to CSV. Works offline.</p>
+          <a href="/src/pages/tracker.html" class="btn btn-outline btn-sm mt-4">Track Now →</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Destinations Preview -->
+  <section class="section" style="background: var(--bg-secondary);">
+    <div class="container">
+      <div class="section-header" data-reveal>
+        <div class="section-tag">📍 Top Destinations</div>
+        <h2>Incredible India — Where to Go Next?</h2>
+        <p>From snowy Himalayas to tropical beaches — handpicked for every traveler</p>
+      </div>
+      <div class="dest-preview">
+        <div class="dest-mini" data-reveal onclick="window.location.href='/src/pages/explore.html'">
+          <div class="dest-mini-bg" style="background: linear-gradient(135deg, #0ea5e9, #0284c7);">🏖️</div>
+          <div class="dest-mini-gradient"></div>
+          <div class="dest-mini-info"><h4>Goa Beaches</h4><small>📍 North & South Goa</small></div>
+        </div>
+        <div class="dest-mini" data-reveal onclick="window.location.href='/src/pages/explore.html'">
+          <div class="dest-mini-bg" style="background: linear-gradient(135deg, #6366f1, #4f46e5);">🏔️</div>
+          <div class="dest-mini-gradient"></div>
+          <div class="dest-mini-info"><h4>Manali Valley</h4><small>📍 Himachal Pradesh</small></div>
+        </div>
+        <div class="dest-mini" data-reveal onclick="window.location.href='/src/pages/explore.html'">
+          <div class="dest-mini-bg" style="background: linear-gradient(135deg, #ea580c, #c2410c);">🏯</div>
+          <div class="dest-mini-gradient"></div>
+          <div class="dest-mini-info"><h4>Jaipur Fort</h4><small>📍 Rajasthan, Pink City</small></div>
+        </div>
+        <div class="dest-mini" data-reveal onclick="window.location.href='/src/pages/explore.html'">
+          <div class="dest-mini-bg" style="background: linear-gradient(135deg, #7c3aed, #5b21b6);">🕯️</div>
+          <div class="dest-mini-gradient"></div>
+          <div class="dest-mini-info"><h4>Varanasi Ghats</h4><small>📍 Uttar Pradesh</small></div>
+        </div>
+      </div>
+      <div style="text-align:center; margin-top:32px;">
+        <a href="/src/pages/explore.html" class="btn btn-secondary">View All 36+ Destinations →</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="section">
+    <div class="container">
+      <div class="cta-section" data-reveal>
+        <div class="section-tag" style="margin:0 auto 16px; display:inline-flex;">✨ Start Free</div>
+        <h2>Plan Your Next India Adventure</h2>
+        <p>Join thousands of travelers planning smarter with AI — from Leh-Ladakh to Kanyakumari.</p>
+        <div style="display:flex; gap:16px; justify-content:center; flex-wrap:wrap;">
+          <a href="/src/pages/auth.html" class="btn btn-lg" style="background:white; color:#4f46e5; font-weight:700;">🚀 Create Free Account</a>
+          <a href="/src/pages/planner.html" class="btn btn-lg" style="background:rgba(255,255,255,0.15); border:2px solid rgba(255,255,255,0.3); color:white;">Try Without Signing Up</a>
+        </div>
+        <div class="cta-badges">
+          <span class="cta-badge">🔒 100% Free</span>
+          <span class="cta-badge">🤖 AI-Powered</span>
+          <span class="cta-badge">🗺️ Interactive Map</span>
+          <span class="cta-badge">🏨 Hotel Finder</span>
+          <span class="cta-badge">📊 Budget Tracker</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="footer-logo">🌏 Travel<span class="gradient-text">Buddy</span></div>
+          <p style="font-size:0.875rem; max-width:280px;">Your AI-powered travel companion for all of India. Plan smart, travel far — from Ladakh to Kanyakumari.</p>
+          <div style="display:flex; gap:12px; margin-top:20px;">
+            <a href="#" style="font-size:1.3rem;">📘</a>
+            <a href="#" style="font-size:1.3rem;">📸</a>
+            <a href="#" style="font-size:1.3rem;">🐦</a>
+          </div>
+        </div>
+        <div>
+          <div class="footer-title">Plan</div>
+          <div class="footer-links">
+            <a href="/src/pages/planner.html">AI Trip Planner</a>
+            <a href="/src/pages/budget.html">Budget Calculator</a>
+            <a href="/src/pages/map.html">Interactive Map</a>
+            <a href="/src/pages/tracker.html">Budget Tracker</a>
+          </div>
+        </div>
+        <div>
+          <div class="footer-title">Explore</div>
+          <div class="footer-links">
+            <a href="/src/pages/explore.html?cat=beaches">Beaches</a>
+            <a href="/src/pages/explore.html?cat=hills">Hills</a>
+            <a href="/src/pages/explore.html?cat=temples">Temples</a>
+            <a href="/src/pages/explore.html?cat=hidden">Hidden Gems</a>
+            <a href="/src/pages/explore.html?cat=heritage">Heritage</a>
+          </div>
+        </div>
+        <div>
+          <div class="footer-title">Hotels</div>
+          <div class="footer-links">
+            <a href="/src/pages/hotels.html?dest=Goa">Goa Hotels</a>
+            <a href="/src/pages/hotels.html?dest=Manali">Manali Hotels</a>
+            <a href="/src/pages/hotels.html?dest=Jaipur">Jaipur Hotels</a>
+            <a href="/src/pages/hotels.html?dest=Puri">Puri Hotels</a>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>© 2026 TravelBuddy. Made with ❤️ for Odia Travelers.</p>
+        <p>Built for Odisha 🌏</p>
+      </div>
+    </div>
+  </footer>
+
+  <nav class="bottom-nav">
+    <div class="bottom-nav-inner">
+      <a class="bottom-nav-item active" href="/"><span class="nav-icon">🏠</span>Home</a>
+      <a class="bottom-nav-item" href="/src/pages/planner.html"><span class="nav-icon">✈️</span>Plan</a>
+      <a class="bottom-nav-item" href="/src/pages/explore.html"><span class="nav-icon">🗺️</span>Explore</a>
+      <a class="bottom-nav-item" href="/src/pages/hotels.html"><span class="nav-icon">🏨</span>Hotels</a>
+      <a class="bottom-nav-item" href="/src/pages/tracker.html"><span class="nav-icon">📊</span>Tracker</a>
+    </div>
+  </nav>
+
+  <script type="module">
+    import { initTheme, toggleTheme, initNavbar, initScrollReveal, updateNavAuth, api, showToast } from '/src/js/api.js';
+
+    // Init
+    let theme = initTheme();
+    initNavbar();
+    initScrollReveal();
+    updateNavAuth();
+
+    // Theme toggle
+    const themeBtn = document.getElementById('theme-toggle');
+    themeBtn.textContent = theme === 'dark' ? '☀️' : '🌙';
+    themeBtn.addEventListener('click', () => {
+      theme = toggleTheme();
+      themeBtn.textContent = theme === 'dark' ? '☀️' : '🌙';
+    });
+
+    // Logout function on window
+    window.logout = () => { localStorage.removeItem('tb_token'); localStorage.removeItem('tb_user'); updateNavAuth(); showToast('Logged out!', 'info'); };
+
+    // Quick fill for suggestion chips
+    window.quickFill = (src, dest, dur, mode, budget) => {
+      document.getElementById('quick-source').value = src;
+      document.getElementById('quick-dest').value = dest;
+      document.getElementById('quick-duration').value = dur;
+      document.getElementById('quick-mode').value = mode;
+      document.getElementById('quick-budget').value = budget;
+      document.getElementById('quick-source').dispatchEvent(new Event('focus'));
+    };
+
+    // Mode select
+    window.selectMode = (mode) => {
+      document.getElementById('quick-mode').value = mode;
+      window.location.href = '/src/pages/planner.html';
+    };
+
+    // Quick plan button
+    document.getElementById('quick-plan-btn').addEventListener('click', () => {
+      const src = document.getElementById('quick-source').value.trim();
+      const dest = document.getElementById('quick-dest').value.trim();
+      const dur = document.getElementById('quick-duration').value;
+      const mode = document.getElementById('quick-mode').value;
+      const budget = document.getElementById('quick-budget').value;
+      if (!src || !dest) { showToast('Please enter source and destination!', 'error'); return; }
+      const params = new URLSearchParams({ src, dest, dur, mode, budget });
+      window.location.href = `/src/pages/planner.html?${params}`;
+    });
+
+    // Hamburger menu
+    const ham = document.getElementById('hamburger');
+    const navLinks = document.querySelector('.nav-links');
+    ham.addEventListener('click', () => {
+      navLinks.style.display = navLinks.style.display === 'flex' ? 'none' : 'flex';
+      navLinks.style.flexDirection = 'column';
+      navLinks.style.position = 'absolute';
+      navLinks.style.top = '64px';
+      navLinks.style.left = '0';
+      navLinks.style.right = '0';
+      navLinks.style.background = 'var(--bg-secondary)';
+      navLinks.style.padding = '16px';
+      navLinks.style.borderBottom = '1px solid var(--border)';
+    });
+  </script>
+</body>
+</html>

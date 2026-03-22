@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login / Sign Up — Travel Buddy</title>
+  <meta name="description" content="Sign up or log in to Travel Buddy and start planning your dream trips." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌏</text></svg>" />
+  <link rel="stylesheet" href="/src/css/main.css" />
+  <style>
+    body { min-height: 100vh; background: var(--grad-hero); display: flex; align-items: center; justify-content: center; padding: 24px; }
+    [data-theme="light"] body { background: linear-gradient(135deg, #e0e7ff 0%, #f0f9ff 100%); }
+    .auth-card {
+      width: 100%; max-width: 460px;
+      background: var(--bg-glass); backdrop-filter: blur(24px);
+      border: 1px solid var(--border); border-radius: var(--r-2xl);
+      padding: 40px; animation: fadeInUp 0.5s ease;
+    }
+    .auth-logo { text-align: center; margin-bottom: 28px; }
+    .auth-logo .icon { font-size: 2.5rem; margin-bottom: 8px; }
+    .auth-logo h2 { font-size: 1.5rem; }
+    .tab-group { display: flex; background: var(--bg-tertiary); border-radius: var(--r-full); padding: 4px; margin-bottom: 28px; }
+    .tab-btn {
+      flex: 1; padding: 10px; border-radius: var(--r-full);
+      font-size: 0.9rem; font-weight: 600; color: var(--text-muted);
+      transition: var(--transition); background: none; border: none; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--grad-primary); color: white; }
+    .divider-text { display: flex; align-items: center; gap: 12px; margin: 20px 0; color: var(--text-muted); font-size: 0.85rem; }
+    .divider-text::before, .divider-text::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+    .social-btn {
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      padding: 12px; border-radius: var(--r-md); border: 1px solid var(--border);
+      background: var(--bg-card); font-size: 0.9rem; font-weight: 500; cursor: pointer;
+      width: 100%; color: var(--text-primary); transition: var(--transition);
+    }
+    .social-btn:hover { background: var(--bg-card-hover); }
+    .back-btn { position: fixed; top: 20px; left: 20px; }
+  </style>
+</head>
+<body>
+  <a href="/" class="btn btn-secondary btn-sm back-btn">← Back</a>
+  <div style="position:fixed; top:16px; right:16px;">
+    <button class="theme-toggle" id="theme-toggle" title="Toggle theme">☀️</button>
+  </div>
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="icon">🌏</div>
+      <h2>Travel<span class="gradient-text">Buddy</span></h2>
+      <p class="text-muted text-sm">Your AI-powered trip planner</p>
+    </div>
+
+    <div class="tab-group">
+      <button class="tab-btn active" id="tab-login" onclick="switchTab('login')">Login</button>
+      <button class="tab-btn" id="tab-signup" onclick="switchTab('signup')">Sign Up</button>
+    </div>
+
+    <!-- Login Form -->
+    <form id="login-form" onsubmit="handleLogin(event)">
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <div class="input-group">
+          <span class="input-icon">📧</span>
+          <input type="email" class="form-input" id="login-email" placeholder="you@example.com" required />
+        </div>
+      </div>
+      <div class="form-group">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <label class="form-label" style="margin:0;">Password</label>
+          <a href="#" class="text-accent text-sm">Forgot?</a>
+        </div>
+        <div class="input-group">
+          <span class="input-icon">🔒</span>
+          <input type="password" class="form-input" id="login-password" placeholder="••••••••" required />
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary btn-full btn-lg" id="login-btn">
+        Login to Travel Buddy
+      </button>
+      <div class="divider-text">or continue with</div>
+      <button type="button" class="social-btn" onclick="guestAccess()">
+        👤 Continue as Guest (Demo Mode)
+      </button>
+    </form>
+
+    <!-- Signup Form -->
+    <form id="signup-form" style="display:none;" onsubmit="handleSignup(event)">
+      <div class="form-group">
+        <label class="form-label">Full Name</label>
+        <div class="input-group">
+          <span class="input-icon">👤</span>
+          <input type="text" class="form-input" id="signup-name" placeholder="Rahul Mishra" required />
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <div class="input-group">
+          <span class="input-icon">📧</span>
+          <input type="email" class="form-input" id="signup-email" placeholder="you@example.com" required />
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password (min 6 chars)</label>
+        <div class="input-group">
+          <span class="input-icon">🔒</span>
+          <input type="password" class="form-input" id="signup-password" placeholder="••••••••" required minlength="6" />
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary btn-full btn-lg" id="signup-btn">
+        🚀 Create Free Account
+      </button>
+      <p class="text-muted text-sm text-center mt-4">
+        By signing up you agree to our Terms of Service
+      </p>
+    </form>
+  </div>
+
+  <script type="module">
+    import { initTheme, toggleTheme, api, saveAuth, showToast, isLoggedIn } from '/src/js/api.js';
+
+    let theme = initTheme();
+    const themeBtn = document.getElementById('theme-toggle');
+    themeBtn.textContent = theme === 'dark' ? '☀️' : '🌙';
+    themeBtn.addEventListener('click', () => { theme = toggleTheme(); themeBtn.textContent = theme === 'dark' ? '☀️' : '🌙'; });
+
+    // If already logged in, redirect away
+    if (isLoggedIn()) {
+      const params = new URLSearchParams(location.search);
+      window.location.href = params.get('redirect') || '/src/pages/dashboard.html';
+    }
+
+    // Get redirect destination from URL
+    const getRedirect = () => {
+      const p = new URLSearchParams(location.search).get('redirect');
+      return p ? decodeURIComponent(p) : '/src/pages/dashboard.html';
+    };
+
+    // If signup tab was requested via URL
+    if (new URLSearchParams(location.search).get('tab') === 'signup') {
+      switchTab('signup');
+    }
+
+    window.switchTab = (tab) => {
+      document.getElementById('login-form').style.display = tab === 'login' ? 'block' : 'none';
+      document.getElementById('signup-form').style.display = tab === 'signup' ? 'block' : 'none';
+      document.getElementById('tab-login').classList.toggle('active', tab === 'login');
+      document.getElementById('tab-signup').classList.toggle('active', tab === 'signup');
+    };
+
+    window.handleLogin = async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('login-btn');
+      btn.textContent = '⏳ Logging in...';
+      btn.disabled = true;
+      try {
+        const data = await api.post('/auth/login', {
+          email: document.getElementById('login-email').value,
+          password: document.getElementById('login-password').value,
+        });
+        saveAuth(data);
+        showToast(`Welcome back, ${data.user.name}! 🎉`, 'success');
+        setTimeout(() => window.location.href = getRedirect(), 800);
+      } catch (err) {
+        showToast(err.message || 'Login failed', 'error');
+        btn.textContent = 'Login to Travel Buddy';
+        btn.disabled = false;
+      }
+    };
+
+    window.handleSignup = async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('signup-btn');
+      btn.textContent = '⏳ Creating account...';
+      btn.disabled = true;
+      try {
+        const data = await api.post('/auth/register', {
+          name: document.getElementById('signup-name').value,
+          email: document.getElementById('signup-email').value,
+          password: document.getElementById('signup-password').value,
+        });
+        saveAuth(data);
+        showToast(`Welcome, ${data.user.name}! 🎉`, 'success');
+        setTimeout(() => window.location.href = getRedirect(), 800);
+      } catch (err) {
+        showToast(err.message || 'Signup failed', 'error');
+        btn.textContent = '🚀 Create Free Account';
+        btn.disabled = false;
+      }
+    };
+
+    window.guestAccess = () => {
+      window.location.href = '/src/pages/planner.html';
+    };
+  </script>
+</body>
+</html>

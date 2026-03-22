@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hotel Finder — Travel Buddy</title>
+  <meta name="description" content="Find best budget hotels across India — with MakeMyTrip, Agoda and Booking.com links." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌏</text></svg>" />
+  <link rel="stylesheet" href="/src/css/main.css" />
+  <style>
+    .page-root { min-height: 100vh; padding-top: 80px; }
+    .hotel-top { padding: 40px 0 32px; }
+    .search-strip { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-xl); padding: 20px; margin-bottom: 32px; }
+    .search-strip .form-group { flex: 1; min-width: 140px; margin: 0; }
+    .cat-filter { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 24px; }
+    .cat-btn { padding: 8px 18px; border-radius: var(--r-full); font-size: 0.85rem; font-weight: 600; border: 1px solid var(--border); background: var(--bg-card); cursor: pointer; transition: var(--transition); }
+    .cat-btn.active { background: var(--grad-primary); color: white; border-color: transparent; }
+    .hotels-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 22px; }
+    .hotel-card { border-radius: var(--r-xl); background: var(--bg-card); border: 1px solid var(--border); overflow: hidden; transition: var(--transition); }
+    .hotel-card:hover { transform: translateY(-5px); box-shadow: var(--shadow-lg); border-color: var(--border-strong); }
+    .hotel-hero { height: 120px; display: flex; align-items: center; justify-content: center; font-size: 3rem; position: relative; }
+    .hotel-badge { position: absolute; top: 12px; right: 12px; font-size: 0.7rem; font-weight: 700; }
+    .hotel-body { padding: 18px; }
+    .hotel-name { font-size: 1rem; font-weight: 700; margin-bottom: 4px; }
+    .hotel-loc { font-size: 0.78rem; color: var(--text-muted); display: flex; align-items: center; gap: 4px; margin-bottom: 10px; }
+    .hotel-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .hotel-price { font-size: 1.3rem; font-weight: 900; font-family: var(--font-display); }
+    .hotel-price sup { font-size: 0.7rem; font-weight: 400; }
+    .hotel-rating { font-size: 0.85rem; display: flex; align-items: center; gap: 4px; }
+    .amenity-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 14px; }
+    .amenity { background: var(--bg-tertiary); border-radius: var(--r-full); padding: 3px 8px; font-size: 0.7rem; color: var(--text-muted); }
+    .hotel-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .book-btn { flex: 1; text-align: center; padding: 8px; border-radius: var(--r-md); font-size: 0.75rem; font-weight: 700; text-decoration: none; transition: var(--transition); display: flex; align-items: center; justify-content: center; gap: 4px; }
+    .book-btn:hover { opacity: 0.85; transform: translateY(-1px); }
+    .btn-mmt { background: #e63946; color: white; }
+    .btn-agoda { background: #e91f63; color: white; }
+    .btn-booking { background: #003580; color: white; }
+    .btn-zostel { background: #16a34a; color: white; }
+    .booking-platforms { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-xl); padding: 20px; margin-top: 32px; }
+    .platform-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 12px; }
+    .platform-link { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px; border-radius: var(--r-lg); text-decoration: none; transition: var(--transition); border: 1px solid var(--border); font-size: 0.8rem; font-weight: 600; }
+    .platform-link:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+    @media (max-width: 600px) { .platform-grid { grid-template-columns: repeat(2,1fr); } .hotels-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <nav class="navbar" id="navbar">
+    <a class="nav-logo" href="/"><div class="logo-icon">🌏</div><span>Travel<span class="gradient-text">Buddy</span></span></a>
+    <div class="nav-links">
+      <a href="/src/pages/planner.html" class="nav-link">✈️ Plan</a>
+      <a href="/src/pages/explore.html" class="nav-link">🗺️ Explore</a>
+      <a href="/src/pages/hotels.html" class="nav-link active">🏨 Hotels</a>
+
+      <a href="/src/pages/map.html" class="nav-link">🗺️ Map</a>
+      <a href="/src/pages/tracker.html" class="nav-link">📊 Tracker</a>
+    </div>
+    <div class="nav-actions">
+      <button class="theme-toggle" id="theme-toggle">🌙</button>
+      <a href="/src/pages/auth.html" class="btn btn-primary btn-sm" id="nav-auth-btn">Login</a>
+    </div>
+  </nav>
+
+  <main class="page-root">
+    <div class="container">
+      <div class="hotel-top" data-reveal>
+        <div class="section-tag">🏨 Hotels</div>
+        <h1>Find Your Perfect Stay</h1>
+        <p>Budget hotels, hostels, resorts and palaces — curated across India</p>
+      </div>
+
+      <div class="search-strip" data-reveal>
+        <div class="form-group">
+          <label class="form-label">📍 Destination</label>
+          <input type="text" class="form-input" id="h-dest" placeholder="e.g. Puri, Goa, Manali" list="hotel-cities" value="Goa" />
+          <datalist id="hotel-cities">
+            <option value="Puri"><option value="Goa"><option value="Manali"><option value="Jaipur">
+            <option value="Varanasi"><option value="Darjeeling"><option value="Agra"><option value="Mumbai">
+            <option value="Rishikesh"><option value="Leh"><option value="Udaipur"><option value="Coorg">
+          </datalist>
+        </div>
+        <div class="form-group">
+          <label class="form-label">📅 Check-in</label>
+          <input type="date" class="form-input" id="h-checkin" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">📅 Check-out</label>
+          <input type="date" class="form-input" id="h-checkout" />
+        </div>
+        <div class="form-group" style="flex:0;">
+          <label class="form-label">&nbsp;</label>
+          <button class="btn btn-primary" id="h-search-btn">🔍 Search</button>
+        </div>
+      </div>
+
+      <div class="cat-filter" data-reveal>
+        <button class="cat-btn active" data-cat="all">🌟 All</button>
+        <button class="cat-btn" data-cat="budget">🏕️ Budget (&lt;₹1,500)</button>
+        <button class="cat-btn" data-cat="mid">🏩 Mid-Range</button>
+        <button class="cat-btn" data-cat="luxury">🌟 Luxury</button>
+      </div>
+
+      <div class="hotels-grid" id="hotels-grid">
+        <div class="card" style="grid-column:1/-1; min-height:160px; display:flex; align-items:center; justify-content:center;">
+          <div class="spinner"></div>
+        </div>
+      </div>
+
+      <!-- Third-party booking platforms -->
+      <div class="booking-platforms mt-8" data-reveal>
+        <h3>🔗 Book on Trusted Platforms</h3>
+        <p class="text-sm text-muted" style="margin-top:4px;">Compare prices and book directly on India's top travel sites</p>
+        <div class="platform-grid" id="platform-grid">
+          <!-- Filled by JS -->
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <nav class="bottom-nav">
+    <div class="bottom-nav-inner">
+      <a class="bottom-nav-item" href="/"><span class="nav-icon">🏠</span>Home</a>
+      <a class="bottom-nav-item" href="/src/pages/planner.html"><span class="nav-icon">✈️</span>Plan</a>
+      <a class="bottom-nav-item" href="/src/pages/explore.html"><span class="nav-icon">🗺️</span>Explore</a>
+      <a class="bottom-nav-item active" href="/src/pages/hotels.html"><span class="nav-icon">🏨</span>Hotels</a>
+      <a class="bottom-nav-item" href="/src/pages/tracker.html"><span class="nav-icon">📊</span>Tracker</a>
+    </div>
+  </nav>
+
+  <script type="module">
+    import { initTheme, toggleTheme, initNavbar, initScrollReveal, updateNavAuth, api, showToast, formatINR, requireAuth } from '/src/js/api.js';
+    if (!requireAuth()) throw new Error('redirect');
+    import { getTripState } from '/src/js/tripState.js';
+
+    let theme = initTheme(); initNavbar(); initScrollReveal(); updateNavAuth();
+    const themeBtn = document.getElementById('theme-toggle');
+    themeBtn.textContent = theme === 'dark' ? '☀️' : '🌙';
+    themeBtn.addEventListener('click', () => { theme = toggleTheme(); themeBtn.textContent = theme === 'dark' ? '☀️' : '🌙'; });
+
+    const today = new Date().toISOString().split('T')[0];
+    const tomorrow = new Date(Date.now() + 86400000 * 2).toISOString().split('T')[0];
+    document.getElementById('h-checkin').value = today;
+    document.getElementById('h-checkout').value = tomorrow;
+    document.getElementById('h-checkin').min = today;
+
+    const heroGrads = {
+      budget: 'linear-gradient(135deg,#16a34a,#166534)',
+      mid: 'linear-gradient(135deg,#6366f1,#4f46e5)',
+      luxury: 'linear-gradient(135deg,#f59e0b,#d97706)',
+    };
+    const heroEmoji = { budget: '🏕️', mid: '🏩', luxury: '🌟' };
+    const categoryLabel = { budget: 'Budget', mid: 'Mid-Range', luxury: 'Luxury' };
+    const badgeClass = { budget: 'badge-success', mid: 'badge-primary', luxury: 'badge-warning' };
+
+    let currentDest = 'Goa';
+    let currentCat = 'all';
+    let allHotels = [];
+    let bookingLinks = {};
+
+    async function loadHotels() {
+      const dest = document.getElementById('h-dest').value.trim() || 'Goa';
+      const checkin = document.getElementById('h-checkin').value;
+      const checkout = document.getElementById('h-checkout').value;
+      currentDest = dest;
+      const grid = document.getElementById('hotels-grid');
+      grid.innerHTML = `<div style="grid-column:1/-1; display:flex; align-items:center; justify-content:center; min-height:160px;"><div class="spinner"></div></div>`;
+      try {
+        const data = await api.get(`/hotels?destination=${encodeURIComponent(dest)}&checkin=${checkin}&checkout=${checkout}`);
+        allHotels = data.hotels;
+        bookingLinks = data.bookingLinks;
+        renderHotels();
+        renderPlatformLinks();
+      } catch (e) {
+        showToast('Could not load hotels: ' + e.message, 'error');
+        grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:40px; color:var(--text-muted);">❌ Could not load hotel data</div>`;
+      }
+    }
+
+    function renderHotels() {
+      const grid = document.getElementById('hotels-grid');
+      let hotels = currentCat === 'all' ? allHotels : allHotels.filter(h => h.category === currentCat);
+      if (hotels.length === 0) {
+        grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:40px; color:var(--text-muted);">No hotels found for this filter</div>`;
+        return;
+      }
+      grid.innerHTML = hotels.map(h => {
+        const stars = '⭐'.repeat(Math.round(h.rating));
+        return `
+        <div class="hotel-card">
+          <div class="hotel-hero" style="background:${heroGrads[h.category] || heroGrads.mid};">
+            <span>${heroEmoji[h.category] || '🏨'}</span>
+            <span class="hotel-badge badge ${badgeClass[h.category] || 'badge-primary'}">${categoryLabel[h.category] || h.category}</span>
+          </div>
+          <div class="hotel-body">
+            <div class="hotel-name">${h.name}</div>
+            <div class="hotel-loc">📍 ${h.location}</div>
+            <div class="hotel-meta">
+              <div class="hotel-price"><sup>₹</sup>${h.price.toLocaleString('en-IN')}<span style="font-size:0.7rem; font-weight:400; color:var(--text-muted);">/night</span></div>
+              <div class="hotel-rating">${stars} ${h.rating}</div>
+            </div>
+            ${h.tag ? `<div style="margin-bottom:10px;"><span class="badge badge-cyan">${h.tag}</span></div>` : ''}
+            <div class="amenity-chips">${(Array.isArray(h.amenities) ? h.amenities : (h.amenities || '').split(/\s+/)).filter(Boolean).map(a => `<span class="amenity">${a}</span>`).join('')}</div>
+            <div class="hotel-actions">
+              <a class="book-btn btn-mmt" href="${bookingLinks.makemytrip || '#'}" target="_blank" rel="noopener">📱 MakeMyTrip</a>
+              <a class="book-btn btn-agoda" href="${bookingLinks.agoda || '#'}" target="_blank" rel="noopener">🌍 Agoda</a>
+              <a class="book-btn btn-booking" href="${bookingLinks.booking || '#'}" target="_blank" rel="noopener">🏢 Booking</a>
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function renderPlatformLinks() {
+      const dest = currentDest;
+      const destEnc = encodeURIComponent(dest);
+      const checkin = document.getElementById('h-checkin').value;
+      const checkout = document.getElementById('h-checkout').value;
+      document.getElementById('platform-grid').innerHTML = [
+        { name: 'MakeMyTrip', emoji: '🔴', color: '#e63946', url: `https://www.makemytrip.com/hotels/${destEnc.toLowerCase()}-hotels.html` },
+        { name: 'Agoda', emoji: '🌺', color: '#e91f63', url: `https://www.agoda.com/search?city=${destEnc}&checkIn=${checkin}&checkOut=${checkout}` },
+        { name: 'Booking.com', emoji: '💙', color: '#003580', url: `https://www.booking.com/search.html?ss=${destEnc}&checkin=${checkin}&checkout=${checkout}` },
+        { name: 'Zostel', emoji: '🏕️', color: '#16a34a', url: `https://www.zostel.com/zostel/${dest.toLowerCase().replace(/\s+/g, '-')}/` },
+        { name: 'OYO Rooms', emoji: '🟠', color: '#ea4c1e', url: `https://www.oyorooms.com/search?location=${destEnc}` },
+        { name: 'ibibo', emoji: '🔵', color: '#0066cc', url: `https://www.ibibo.com/hotels/${destEnc.toLowerCase()}-hotels/` },
+        { name: 'Goibibo', emoji: '🟢', color: '#00b27e', url: `https://www.goibibo.com/hotels/?query=${destEnc}` },
+        { name: 'EaseMyTrip', emoji: '✈️', color: '#4caf50', url: `https://hotels.easemytrip.com/hotel-listing.html?destination=${destEnc}` },
+      ].map(p => `
+        <a class="platform-link" href="${p.url}" target="_blank" rel="noopener" style="background:${p.color}15; border-color:${p.color}40; color:${p.color};">
+          <span style="font-size:1.6rem;">${p.emoji}</span>
+          <span>${p.name}</span>
+        </a>`).join('');
+    }
+
+    // Category filter
+    document.querySelectorAll('.cat-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentCat = btn.dataset.cat;
+        renderHotels();
+      });
+    });
+
+    document.getElementById('h-search-btn').addEventListener('click', loadHotels);
+
+    // Pre-fill from URL params first, then tripState
+    const params = new URLSearchParams(location.search);
+    const tripState = getTripState();
+    if (params.get('dest')) {
+      document.getElementById('h-dest').value = params.get('dest');
+    } else if (tripState?.to) {
+      document.getElementById('h-dest').value = tripState.to;
+      // Show auto-load banner
+      const banner = document.createElement('div');
+      banner.style.cssText = 'background:rgba(99,102,241,0.1);border:1px solid rgba(99,102,241,0.3);border-radius:12px;padding:8px 14px;font-size:0.8rem;color:var(--indigo);margin-bottom:12px;display:flex;align-items:center;gap:6px;';
+      banner.innerHTML = `🔄 Destination auto-loaded from your trip: <strong>${tripState.to}</strong>`;
+      document.querySelector('.search-strip').before(banner);
+    }
+    if (params.get('checkin'))  document.getElementById('h-checkin').value  = params.get('checkin');
+    if (params.get('checkout')) document.getElementById('h-checkout').value = params.get('checkout');
+    // If trip has duration, set checkout from checkin + duration
+    if (tripState?.duration && !params.get('checkout') && !params.get('checkin')) {
+      const checkoutDate = new Date(Date.now() + 86400000 * tripState.duration).toISOString().split('T')[0];
+      document.getElementById('h-checkout').value = checkoutDate;
+    }
+
+    loadHotels();
+  </script>
+</body>
+</html>

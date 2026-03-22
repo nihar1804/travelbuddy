@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Route Map — Travel Buddy India</title>
+  <meta name="description" content="Interactive map with real routes, distance, travel time, and Google Maps navigation for any Indian city pair." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌏</text></svg>" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="/src/css/main.css" />
+  <style>
+    .page-root { min-height: 100vh; padding-top: 72px; }
+    .map-layout { display: grid; grid-template-columns: 320px 1fr; height: calc(100vh - 72px); }
+    .map-sidebar { background: var(--bg-secondary); border-right: 1px solid var(--border); padding: 20px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
+    #map { flex: 1; height: 100%; min-height: 400px; z-index: 1; }
+
+    /* Auto-loaded banner */
+    .auto-loaded-banner {
+      display: flex; align-items: center; gap: 8px;
+      background: rgba(99,102,241,0.12); border: 1px solid rgba(99,102,241,0.3);
+      border-radius: var(--r-lg); padding: 8px 12px; font-size: 0.8rem; color: var(--indigo);
+    }
+    /* Travel Mode tabs */
+    .nav-mode-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+    .nav-mode-tab { padding: 7px 4px; border-radius: var(--r-md); background: var(--bg-tertiary); border: 2px solid transparent; cursor: pointer; text-align: center; font-size: 0.65rem; font-weight: 700; color: var(--text-muted); transition: var(--transition); }
+    .nav-mode-tab.active { border-color: var(--indigo); background: rgba(99,102,241,0.12); color: var(--indigo); }
+    .nav-mode-tab:hover { border-color: var(--indigo); }
+
+    /* Distance/Time info panel */
+    .info-panel { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-xl); padding: 16px; }
+    .info-panel.highlight { border-color: var(--indigo); }
+    .info-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px dashed var(--border); }
+    .info-row:last-child { border: none; }
+    .info-label { font-size: 0.78rem; color: var(--text-muted); }
+    .info-value { font-weight: 800; font-size: 0.95rem; font-family: var(--font-display); }
+    .info-value.primary { color: var(--indigo); }
+    .info-value.cyan    { color: var(--cyan); }
+
+    /* Navigate button */
+    .btn-navigate {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      background: linear-gradient(135deg, #4285F4, #34A853);
+      color: white; border: none; border-radius: var(--r-lg);
+      padding: 12px 16px; font-size: 0.9rem; font-weight: 700;
+      cursor: pointer; text-decoration: none;
+      transition: var(--transition); width: 100%;
+      animation: pulse-glow 2s infinite;
+    }
+    .btn-navigate:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(66,133,244,0.4); }
+
+    /* Route loading shimmer */
+    .route-loading { display: none; text-align: center; padding: 12px; font-size: 0.82rem; color: var(--text-muted); }
+    .route-loading.show { display: block; }
+
+    /* Spot list */
+    .spot-list { display: flex; flex-direction: column; gap: 4px; max-height: 180px; overflow-y: auto; }
+    .spot-item { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: var(--r-md); background: var(--bg-tertiary); cursor: pointer; font-size: 0.8rem; transition: var(--transition); }
+    .spot-item:hover { background: rgba(99,102,241,0.1); color: var(--indigo); }
+
+    @media (max-width: 768px) { .map-layout { grid-template-columns: 1fr; grid-template-rows: auto 1fr; } #map { min-height: 50vh; } }
+  </style>
+</head>
+<body>
+  <nav class="navbar" id="navbar">
+    <a class="nav-logo" href="/"><div class="logo-icon">🌏</div><span>Travel<span class="gradient-text">Buddy</span></span></a>
+    <div class="nav-links">
+      <a href="/src/pages/planner.html" class="nav-link">✈️ Plan</a>
+      <a href="/src/pages/explore.html" class="nav-link">🗺️ Explore</a>
+      <a href="/src/pages/hotels.html" class="nav-link">🏨 Hotels</a>
+
+      <a href="/src/pages/map.html" class="nav-link active">🗺️ Map</a>
+      <a href="/src/pages/tracker.html" class="nav-link">📊 Tracker</a>
+    </div>
+    <div class="nav-actions">
+      <button class="theme-toggle" id="theme-toggle">🌙</button>
+    </div>
+  </nav>
+
+  <main class="page-root">
+    <div class="map-layout">
+      <!-- Sidebar -->
+      <div class="map-sidebar">
+        <div>
+          <h3 style="font-size:1rem;">🗺️ Route Planner</h3>
+          <p class="text-muted text-sm">Auto-loaded from your trip plan</p>
+        </div>
+
+        <!-- Auto-load banner -->
+        <div id="auto-banner" class="auto-loaded-banner" style="display:none;">
+          🔄 Trip data auto-loaded from Planner
+        </div>
+
+        <!-- From / To -->
+        <div class="form-group">
+          <label class="form-label">📍 From</label>
+          <div class="input-group"><span class="input-icon">📍</span>
+            <input type="text" class="form-input" id="map-from" placeholder="e.g. Delhi" list="map-cities" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">🏁 To</label>
+          <div class="input-group"><span class="input-icon">🏁</span>
+            <input type="text" class="form-input" id="map-to" placeholder="e.g. Agra" list="map-cities" />
+          </div>
+        </div>
+        <datalist id="map-cities">
+          <option value="Delhi"><option value="Mumbai"><option value="Bangalore"><option value="Chennai">
+          <option value="Kolkata"><option value="Hyderabad"><option value="Jaipur"><option value="Agra">
+          <option value="Varanasi"><option value="Goa"><option value="Manali"><option value="Shimla">
+          <option value="Rishikesh"><option value="Kochi"><option value="Udaipur"><option value="Puri">
+          <option value="Bhubaneswar"><option value="Leh"><option value="Amritsar"><option value="Darjeeling">
+          <option value="Ooty"><option value="Coorg"><option value="Munnar"><option value="Hampi">
+          <option value="Pondicherry"><option value="Mysore"><option value="Konark"><option value="Haridwar">
+        </datalist>
+
+        <!-- Navigation travel mode -->
+        <div class="form-group">
+          <label class="form-label">🧭 Navigate via</label>
+          <div class="nav-mode-tabs">
+            <button class="nav-mode-tab active" data-nav-mode="driving" data-speed="80">🚗 Drive</button>
+            <button class="nav-mode-tab" data-nav-mode="transit" data-speed="110">🚂 Train</button>
+            <button class="nav-mode-tab" data-nav-mode="bicycling" data-speed="20">🚲 Cycle</button>
+            <button class="nav-mode-tab" data-nav-mode="walking" data-speed="5">🚶 Walk</button>
+          </div>
+        </div>
+
+        <button class="btn btn-primary btn-full" id="show-route-btn">📍 Show Route on Map</button>
+
+        <!-- Route loading -->
+        <div class="route-loading" id="route-loading">⏳ Drawing route…</div>
+
+        <!-- Distance / Time info panel -->
+        <div class="info-panel highlight" id="info-panel" style="display:none;">
+          <div class="info-row"><span class="info-label">📏 Distance</span><span class="info-value primary" id="info-distance">—</span></div>
+          <div class="info-row"><span class="info-label">⏱️ Est. Time</span><span class="info-value cyan" id="info-time">—</span></div>
+          <div class="info-row"><span class="info-label">🏍️ Mode</span><span class="info-value" id="info-mode">—</span></div>
+          <div class="info-row"><span class="info-label">📅 Duration</span><span class="info-value" id="info-duration">—</span></div>
+        </div>
+
+        <!-- Google Maps Navigate button -->
+        <a href="#" id="nav-btn" target="_blank" rel="noopener" class="btn-navigate" style="display:none;">
+          🗺️ Start Navigation in Google Maps
+        </a>
+
+        <!-- Open in Street View -->
+        <a href="#" id="streetview-btn" target="_blank" rel="noopener" class="btn btn-secondary" style="display:none; font-size:0.82rem;">
+          🏙️ Street View at Destination
+        </a>
+
+        <!-- Tourist spots list -->
+        <div id="spots-section" style="display:none;">
+          <div style="font-weight:700; font-size:0.85rem; margin-bottom:8px;">📍 Nearby Places</div>
+          <div class="spot-list" id="spot-list"></div>
+        </div>
+      </div>
+
+      <!-- Map -->
+      <div id="map"></div>
+    </div>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script type="module">
+    import { initTheme, toggleTheme, initNavbar, formatINR, requireAuth } from '/src/js/api.js';
+    if (!requireAuth()) throw new Error('redirect');
+    import { getTripState, getGoogleMapsUrl, haversineKm, estimateTravelTime, formatDuration, getCityCoords, CITY_COORDS } from '/src/js/tripState.js';
+
+    let theme = initTheme(); initNavbar();
+    const themeBtn = document.getElementById('theme-toggle');
+    themeBtn.textContent = theme === 'dark' ? '☀️' : '🌙';
+    themeBtn.addEventListener('click', () => { theme = toggleTheme(); themeBtn.textContent = theme === 'dark' ? '☀️' : '🌙'; });
+
+    // ── Map setup ─────────────────────────────────────────────────
+    const map = L.map('map').setView([20.5937, 78.9629], 5);
+    const tileLight = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' });
+    const tileDark  = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { attribution: '© CartoDB' });
+    (theme === 'dark' ? tileDark : tileLight).addTo(map);
+
+    window.addEventListener('tripStateChanged', () => { /* react to theme changes in same tab */ });
+
+    let fromMarker = null, toMarker = null, routeLine = null;
+    let currentNavMode = 'driving', currentNavSpeed = 80;
+
+    // Custom icons
+    const fromIcon = L.divIcon({ html: '<div style="background:#6366f1;color:white;border-radius:50%;width:32px;height:32px;display:flex;align-items:center;justify-content:center;font-size:1rem;box-shadow:0 4px 12px rgba(99,102,241,0.5);">📍</div>', className: '', iconAnchor: [16, 16] });
+    const toIcon   = L.divIcon({ html: '<div style="background:#10b981;color:white;border-radius:50%;width:32px;height:32px;display:flex;align-items:center;justify-content:center;font-size:1rem;box-shadow:0 4px 12px rgba(16,185,129,0.5);">🏁</div>', className: '', iconAnchor: [16, 16] });
+    const spotIcon = L.divIcon({ html: '<div style="background:#f59e0b;color:white;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:0.75rem;">⭐</div>', className: '', iconAnchor: [12, 12] });
+
+    // ── Navigation mode tabs ───────────────────────────────────────
+    document.querySelectorAll('.nav-mode-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.nav-mode-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        currentNavMode = tab.dataset.navMode;
+        currentNavSpeed = parseInt(tab.dataset.speed) || 60;
+        // Update time estimate if route already drawn
+        const from = document.getElementById('map-from').value.trim();
+        const to   = document.getElementById('map-to').value.trim();
+        if (from && to) updateInfoPanel(from, to);
+      });
+    });
+
+    // ── Draw route ────────────────────────────────────────────────
+    function drawRoute(from, to) {
+      const fromCoords = getCityCoords(from);
+      const toCoords   = getCityCoords(to);
+
+      if (!fromCoords || !toCoords) {
+        alert(`Could not find coordinates for "${!fromCoords ? from : to}". Try a major Indian city.`);
+        return;
+      }
+
+      // Remove old markers + route
+      if (fromMarker) map.removeLayer(fromMarker);
+      if (toMarker)   map.removeLayer(toMarker);
+      if (routeLine)  map.removeLayer(routeLine);
+
+      // Place markers
+      fromMarker = L.marker(fromCoords, { icon: fromIcon }).addTo(map)
+        .bindPopup(`<strong>📍 ${from}</strong><br><small>Your starting point</small>`).openPopup();
+      toMarker   = L.marker(toCoords,   { icon: toIcon }).addTo(map)
+        .bindPopup(`<strong>🏁 ${to}</strong><br><small>Your destination</small>`);
+
+      // Draw dashed polyline route
+      routeLine = L.polyline([fromCoords, toCoords], {
+        color: '#6366f1', weight: 4, opacity: 0.85,
+        dashArray: '16, 10', lineCap: 'round',
+      }).addTo(map);
+
+      // Fit map to show both
+      map.fitBounds(L.latLngBounds([fromCoords, toCoords]), { padding: [60, 60] });
+
+      // Midpoint waypoint marker with distance
+      const mid = [(fromCoords[0] + toCoords[0]) / 2, (fromCoords[1] + toCoords[1]) / 2];
+      const dist = haversineKm(fromCoords, toCoords);
+      L.marker(mid, {
+        icon: L.divIcon({ html: `<div style="background:rgba(99,102,241,0.9);color:white;border-radius:var(--r-lg,8px);padding:4px 10px;font-size:0.78rem;font-weight:700;white-space:nowrap;box-shadow:0 2px 8px rgba(99,102,241,0.4);">${dist} km</div>`, className: '', iconAnchor: [30, 10] })
+      }).addTo(map);
+
+      updateInfoPanel(from, to);
+    }
+
+    function updateInfoPanel(from, to) {
+      const fromCoords = getCityCoords(from);
+      const toCoords   = getCityCoords(to);
+      if (!fromCoords || !toCoords) return;
+
+      const dist  = haversineKm(fromCoords, toCoords);
+      // Map nav mode to our speed system
+      const modeMap = { driving: 'car', transit: 'train', bicycling: 'bike', walking: 'walking' };
+      const appMode = modeMap[currentNavMode] || 'car';
+      const hours = estimateTravelTime(dist, appMode);
+
+      document.getElementById('info-distance').textContent = `${dist} km`;
+      document.getElementById('info-time').textContent     = formatDuration(hours);
+      const modeLabels = { driving: '🚗 Driving', transit: '🚂 Train/Transit', bicycling: '🚲 Cycling', walking: '🚶 Walking' };
+      document.getElementById('info-mode').textContent     = modeLabels[currentNavMode] || currentNavMode;
+      document.getElementById('info-duration').textContent = getTripState()?.duration ? `${getTripState().duration}-day trip` : '—';
+      document.getElementById('info-panel').style.display  = 'block';
+
+      // Update Google Maps navigate button
+      const navUrl = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(from)},India&destination=${encodeURIComponent(to)},India&travelmode=${currentNavMode}`;
+      const navBtn = document.getElementById('nav-btn');
+      navBtn.href = navUrl;
+      navBtn.style.display = 'flex';
+
+      // Street view button
+      const svBtn = document.getElementById('streetview-btn');
+      svBtn.href = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${toCoords[0]},${toCoords[1]}`;
+      svBtn.style.display = 'flex';
+    }
+
+    // ── Add tourist spots for destination ─────────────────────────
+    const TOURIST_SPOTS = {
+      delhi:     [['Qutub Minar', 28.5245, 77.1855], ['Red Fort', 28.6562, 77.2410], ['India Gate', 28.6129, 77.2295]],
+      agra:      [['Taj Mahal', 27.1751, 78.0421], ['Agra Fort', 27.1800, 78.0211], ['Fatehpur Sikri', 27.0949, 77.6630]],
+      jaipur:    [['Amber Fort', 26.9855, 75.8513], ['Hawa Mahal', 26.9239, 75.8267], ['City Palace', 26.9259, 75.8237]],
+      goa:       [['Baga Beach', 15.5553, 73.7517], ['Fort Aguada', 15.4939, 73.7745], ['Dudhsagar Falls', 15.3140, 74.3146]],
+      varanasi:  [['Dashashwamedh Ghat', 25.3070, 83.0107], ['Kashi Vishwanath', 25.3109, 83.0106], ['Sarnath', 25.3765, 83.0236]],
+      manali:    [['Rohtang Pass', 32.3722, 77.2444], ['Solang Valley', 32.3276, 77.1514], ['Hadimba Temple', 32.2421, 77.1895]],
+    };
+
+    function addTouristSpots(city) {
+      const key = city.toLowerCase();
+      const spots = TOURIST_SPOTS[key];
+      if (!spots) return;
+      const listEl = document.getElementById('spot-list');
+      listEl.innerHTML = '';
+      spots.forEach(([name, lat, lng]) => {
+        const m = L.marker([lat, lng], { icon: spotIcon }).addTo(map).bindPopup(`<strong>⭐ ${name}</strong>`);
+        const item = document.createElement('div');
+        item.className = 'spot-item';
+        item.innerHTML = `<span>⭐</span><span>${name}</span>`;
+        item.onclick = () => { map.setView([lat, lng], 14); m.openPopup(); };
+        listEl.appendChild(item);
+      });
+      document.getElementById('spots-section').style.display = 'block';
+    }
+
+    // ── Show route button ─────────────────────────────────────────
+    document.getElementById('show-route-btn').addEventListener('click', () => {
+      const from = document.getElementById('map-from').value.trim();
+      const to   = document.getElementById('map-to').value.trim();
+      if (!from || !to) { alert('Please enter both From and To cities'); return; }
+      document.getElementById('route-loading').classList.add('show');
+      setTimeout(() => {
+        document.getElementById('route-loading').classList.remove('show');
+        drawRoute(from, to);
+        addTouristSpots(to);
+      }, 600);
+    });
+
+    // ── Auto-load from tripState ───────────────────────────────────
+    const state = getTripState();
+    if (state?.from || state?.to) {
+      if (state.from) document.getElementById('map-from').value = state.from;
+      if (state.to)   document.getElementById('map-to').value   = state.to;
+      document.getElementById('auto-banner').style.display = 'flex';
+
+      // Map trip mode to nav mode
+      const modeMap2 = { bike: 'bicycling', car: 'driving', train: 'transit', bus: 'transit', flight: 'driving', walking: 'walking' };
+      const navMode = modeMap2[state.travelMode] || 'driving';
+      currentNavMode = navMode;
+      document.querySelectorAll('.nav-mode-tab').forEach(t => {
+        t.classList.remove('active');
+        if (t.dataset.navMode === navMode) { t.classList.add('active'); currentNavSpeed = parseInt(t.dataset.speed) || 60; }
+      });
+
+      // Auto-draw route after map initializes
+      setTimeout(() => {
+        if (state.from && state.to) {
+          drawRoute(state.from, state.to);
+          addTouristSpots(state.to);
+        }
+      }, 300);
+    } else {
+      // URL params fallback
+      const params = new URLSearchParams(location.search);
+      if (params.get('from')) document.getElementById('map-from').value = params.get('from');
+      if (params.get('to'))   document.getElementById('map-to').value   = params.get('to');
+      if (params.get('from') && params.get('to')) {
+        setTimeout(() => { drawRoute(params.get('from'), params.get('to')); addTouristSpots(params.get('to')); }, 300);
+      }
+    }
+  </script>
+</body>
+</html>

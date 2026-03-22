@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Saved Trips — Travel Buddy</title>
+  <meta name="description" content="View, manage and download your saved travel itineraries." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌏</text></svg>" />
+  <link rel="stylesheet" href="/src/css/main.css" />
+  <style>
+    .page-root { min-height:100vh; padding-top:80px; }
+    .trips-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(340px, 1fr)); gap:24px; padding:40px 0; }
+    .trip-card {
+      border-radius:var(--r-xl); overflow:hidden;
+      background:var(--bg-card); border:1px solid var(--border);
+      transition:var(--transition); animation:fadeInUp 0.5s ease both;
+    }
+    .trip-card:hover { transform:translateY(-6px); box-shadow:var(--shadow-lg); }
+    .tc-header { background:var(--grad-primary); padding:20px; position:relative; }
+    .tc-header h3 { color:white; font-size:1.1rem; }
+    .tc-chips { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
+    .tc-chip { background:rgba(255,255,255,0.15); border-radius:var(--r-full); padding:3px 10px; font-size:0.75rem; color:white; }
+    .tc-body { padding:20px; }
+    .tc-summary { font-size:0.875rem; color:var(--text-secondary); line-height:1.6; margin-bottom:16px; display:-webkit-box; -webkit-line-clamp:3; line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+    .tc-spots { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:16px; }
+    .tc-spot { background:var(--bg-tertiary); border-radius:var(--r-full); padding:4px 10px; font-size:0.75rem; color:var(--text-muted); }
+    .tc-actions { display:flex; gap:8px; }
+    .empty-state { text-align:center; padding:80px 24px; }
+    .empty-icon { font-size:4rem; margin-bottom:16px; opacity:0.5; }
+    @media (max-width:480px) { .trips-grid { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <nav class="navbar" id="navbar">
+    <a class="nav-logo" href="/"><div class="logo-icon">🌏</div><span>Travel<span class="gradient-text">Buddy</span></span></a>
+    <div class="nav-links">
+      <a href="/src/pages/planner.html" class="nav-link">✈️ Plan Trip</a>
+      <a href="/src/pages/explore.html" class="nav-link">🗺️ Explore</a>
+
+      <a href="/src/pages/booking.html" class="nav-link">📅 Book</a>
+    </div>
+    <div class="nav-actions">
+      <button class="theme-toggle" id="theme-toggle">🌙</button>
+      <a href="/src/pages/auth.html" class="btn btn-primary btn-sm" id="nav-auth-btn">Login</a>
+      <div id="nav-user-menu" style="display:none;"><a href="/src/pages/dashboard.html" class="btn btn-secondary btn-sm">👤 <span id="nav-user-name"></span></a></div>
+    </div>
+  </nav>
+
+  <main class="page-root">
+    <div class="container">
+      <div style="padding-top:40px; display:flex; justify-content:space-between; align-items:center;" data-reveal>
+        <div>
+          <div class="section-tag" style="margin-bottom:8px;">❤️ Saved Trips</div>
+          <h1>My Trips</h1>
+        </div>
+        <a href="/src/pages/planner.html" class="btn btn-primary">+ Plan New Trip</a>
+      </div>
+
+      <div class="trips-grid" id="trips-grid">
+        <div class="card" style="grid-column:1/-1; min-height:200px; display:flex; align-items:center; justify-content:center;">
+          <div class="spinner"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <nav class="bottom-nav">
+    <div class="bottom-nav-inner">
+      <a class="bottom-nav-item" href="/"><span class="nav-icon">🏠</span>Home</a>
+      <a class="bottom-nav-item" href="/src/pages/planner.html"><span class="nav-icon">✈️</span>Plan</a>
+      <a class="bottom-nav-item" href="/src/pages/explore.html"><span class="nav-icon">🗺️</span>Explore</a>
+      <a class="bottom-nav-item" href="/src/pages/tracker.html"><span class="nav-icon">📊</span>Tracker</a>
+      <a class="bottom-nav-item active" href="/src/pages/dashboard.html"><span class="nav-icon">👤</span>Profile</a>
+    </div>
+  </nav>
+
+  <script type="module">
+    import { initTheme, toggleTheme, initNavbar, updateNavAuth, api, showToast, downloadTripPDF, formatINR, isLoggedIn, requireAuth } from '/src/js/api.js';
+    if (!requireAuth()) throw new Error('redirect');
+
+    let theme = initTheme(); initNavbar(); updateNavAuth();
+    const themeBtn = document.getElementById('theme-toggle');
+    themeBtn.textContent = theme === 'dark' ? '☀️' : '🌙';
+    themeBtn.addEventListener('click', () => { theme = toggleTheme(); themeBtn.textContent = theme === 'dark' ? '☀️' : '🌙'; });
+
+    async function loadSavedTrips() {
+      const grid = document.getElementById('trips-grid');
+      if (!isLoggedIn()) {
+        grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
+          <div class="empty-icon">🔒</div>
+          <h3>Login Required</h3>
+          <p class="text-muted mt-4">Please login to view your saved trips</p>
+          <a href="/src/pages/auth.html" class="btn btn-primary mt-6">Login Now</a>
+        </div>`;
+        return;
+      }
+      try {
+        const data = await api.get('/trips/saved');
+        const trips = data.trips || [];
+        if (trips.length === 0) {
+          grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
+            <div class="empty-icon">🗺️</div>
+            <h3>No Saved Trips Yet</h3>
+            <p class="text-muted mt-4">Generate a trip and save it to see it here</p>
+            <a href="/src/pages/planner.html" class="btn btn-primary mt-6">Plan Your First Trip</a>
+          </div>`;
+          return;
+        }
+        grid.innerHTML = trips.map((t, i) => `
+          <div class="trip-card" style="animation-delay:${i * 0.08}s">
+            <div class="tc-header">
+              <h3>${t.source} → ${t.destination}</h3>
+              <div class="tc-chips">
+                <span class="tc-chip">📆 ${t.duration}</span>
+                <span class="tc-chip">🏍️ ${t.travelMode}</span>
+                <span class="tc-chip">💰 ${formatINR(t.budget)}</span>
+              </div>
+            </div>
+            <div class="tc-body">
+              <p class="tc-summary">${t.summary || 'A wonderful trip planned by AI.'}</p>
+              <div class="tc-spots">
+                ${(t.scenicSpots || []).slice(0,3).map(s => `<span class="tc-spot">📍 ${s}</span>`).join('')}
+              </div>
+              <div class="tc-actions">
+                <button class="btn btn-primary btn-sm" onclick="downloadPDF('${t._id}')">📥 PDF</button>
+                <a href="/src/pages/booking.html?dest=${encodeURIComponent(t.destination)}" class="btn btn-secondary btn-sm">📅 Book</a>
+                <button class="btn btn-sm" style="color:var(--rose); margin-left:auto;" onclick="deleteTrip('${t._id}')">🗑️</button>
+              </div>
+            </div>
+          </div>`).join('');
+
+        // Store trips for download
+        window.__trips = trips;
+      } catch (err) {
+        showToast('Could not load trips: ' + err.message, 'error');
+        grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><p>Error loading trips</p></div>`;
+      }
+    }
+
+    window.downloadPDF = (id) => {
+      const trip = window.__trips?.find(t => t._id === id);
+      if (trip) { downloadTripPDF(trip); showToast('Opening PDF...', 'info'); }
+    };
+
+    window.deleteTrip = async (id) => {
+      if (!confirm('Delete this trip?')) return;
+      try {
+        await api.delete(`/trips/${id}`);
+        showToast('Trip deleted', 'info');
+        loadSavedTrips();
+      } catch (e) { showToast('Could not delete trip', 'error'); }
+    };
+
+    loadSavedTrips();
+  </script>
+</body>
+</html>

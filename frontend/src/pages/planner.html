@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Trip Planner — Travel Buddy India</title>
+  <meta name="description" content="Plan any trip in India with AI — day-wise itinerary, budget, travel routes and hidden gems." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌏</text></svg>" />
+  <link rel="stylesheet" href="/src/css/main.css" />
+  <style>
+    .page-root { min-height: 100vh; padding-top: 72px; }
+    .planner-layout { display: grid; grid-template-columns: 380px 1fr; min-height: calc(100vh - 72px); gap: 0; }
+    .form-panel { background: var(--bg-secondary); border-right: 1px solid var(--border); padding: 24px 20px; overflow-y: auto; max-height: calc(100vh - 72px); position: sticky; top: 72px; }
+    .result-panel { padding: 24px; overflow-y: auto; }
+    .mode-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    .mode-btn { padding: 8px 4px; border-radius: var(--r-md); background: var(--bg-tertiary); border: 2px solid transparent; cursor: pointer; text-align: center; font-size: 0.65rem; font-weight: 600; color: var(--text-muted); transition: var(--transition); display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .mode-btn.selected { border-color: var(--indigo); background: rgba(99,102,241,0.1); color: var(--indigo); }
+    .mode-btn:hover { border-color: var(--indigo); color: var(--indigo); }
+    .mode-emoji { font-size: 1.4rem; }
+    /* Budget slider */
+    .budget-slider { width: 100%; accent-color: var(--indigo); }
+    .budget-labels { display: flex; justify-content: space-between; font-size: 0.7rem; color: var(--text-muted); margin-top: 4px; }
+    /* Interest tags */
+    .interest-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .interest-tag { padding: 6px 12px; border-radius: var(--r-full); border: 1px solid var(--border); background: var(--bg-tertiary); cursor: pointer; font-size: 0.78rem; font-weight: 600; color: var(--text-muted); transition: var(--transition); user-select: none; }
+    .interest-tag.selected { background: var(--grad-primary); color: white; border-color: transparent; }
+    /* Result area */
+    .result-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 60vh; color: var(--text-muted); text-align: center; gap: 16px; }
+    .result-hero { background: var(--grad-primary); border-radius: var(--r-xl); padding: 24px; margin-bottom: 24px; }
+    .result-hero h2 { color: white; font-size: 1.4rem; }
+    .trip-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .trip-chip { background: rgba(255,255,255,0.15); border-radius: var(--r-full); padding: 4px 12px; font-size: 0.78rem; color: white; }
+    .cost-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 24px; }
+    .cost-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 12px; text-align: center; }
+    .cost-val { font-size: 0.95rem; font-weight: 800; font-family: var(--font-display); color: var(--indigo); }
+    .cost-lbl { font-size: 0.65rem; color: var(--text-muted); margin-top: 2px; }
+    .day-accordion { border-radius: var(--r-lg); border: 1px solid var(--border); overflow: hidden; margin-bottom: 12px; }
+    .day-header { display: flex; align-items: center; gap: 12px; padding: 14px 18px; background: var(--bg-card); cursor: pointer; transition: var(--transition); }
+    .day-header:hover { background: var(--bg-card-hover); }
+    .day-num { width: 30px; height: 30px; border-radius: 50%; background: var(--grad-primary); color: white; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.85rem; flex-shrink: 0; }
+    .day-title { font-weight: 700; flex: 1; }
+    .day-cost { font-size: 0.8rem; color: var(--indigo); font-weight: 700; margin-right: 8px; }
+    .day-body { padding: 16px 18px; background: var(--bg-secondary); display: none; border-top: 1px solid var(--border); }
+    .day-body.open { display: block; }
+    .time-item { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px dashed var(--border); }
+    .time-item:last-child { border: none; }
+    .time-label { font-size: 0.7rem; font-weight: 700; color: var(--indigo); background: rgba(99,102,241,0.1); padding: 3px 8px; border-radius: var(--r-full); height: fit-content; flex-shrink: 0; margin-top: 2px; text-transform: uppercase; width: 72px; text-align: center; }
+    .spot-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+    .spot-chip { background: var(--bg-tertiary); border-radius: var(--r-full); padding: 5px 12px; font-size: 0.78rem; display: flex; align-items: center; gap: 5px; }
+    .action-bar { display: flex; gap: 10px; flex-wrap: wrap; padding: 20px 0 0; }
+    /* Suggestions strip */
+    .sugg-strip { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .sugg-chip { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-full); padding: 6px 12px; font-size: 0.75rem; cursor: pointer; transition: var(--transition); white-space: nowrap; }
+    .sugg-chip:hover { border-color: var(--indigo); color: var(--indigo); }
+    @media (max-width: 900px) { .planner-layout { grid-template-columns: 1fr; } .form-panel { position: static; max-height: none; } .cost-grid { grid-template-columns: repeat(3, 1fr); } }
+    @media (max-width: 480px) { .mode-grid { grid-template-columns: repeat(5, 1fr); } .cost-grid { grid-template-columns: repeat(2, 1fr); } }
+  </style>
+</head>
+<body>
+  <nav class="navbar" id="navbar">
+    <a class="nav-logo" href="/"><div class="logo-icon">🌏</div><span>Travel<span class="gradient-text">Buddy</span></span></a>
+    <div class="nav-links">
+      <a href="/src/pages/planner.html" class="nav-link active">✈️ Plan</a>
+      <a href="/src/pages/explore.html" class="nav-link">🗺️ Explore</a>
+      <a href="/src/pages/hotels.html" class="nav-link">🏨 Hotels</a>
+
+      <a href="/src/pages/map.html" class="nav-link">🗺️ Map</a>
+      <a href="/src/pages/tracker.html" class="nav-link">📊 Tracker</a>
+    </div>
+    <div class="nav-actions">
+      <button class="theme-toggle" id="theme-toggle">🌙</button>
+      <a href="/src/pages/auth.html" class="btn btn-primary btn-sm" id="nav-auth-btn">Login</a>
+      <div id="nav-user-menu" style="display:none;"><a href="/src/pages/dashboard.html" class="btn btn-secondary btn-sm">👤 <span id="nav-user-name"></span></a></div>
+    </div>
+  </nav>
+
+  <main class="page-root">
+    <div class="planner-layout">
+      <!-- Form Panel -->
+      <div class="form-panel">
+        <h2 style="margin-bottom:4px; font-size:1.2rem;">🤖 AI Trip Planner</h2>
+        <p class="text-sm text-muted" style="margin-bottom:20px;">Plan any trip in India — powered by AI</p>
+
+        <!-- Quick suggestions -->
+        <div class="form-group">
+          <label class="form-label">⚡ Quick Picks</label>
+          <div class="sugg-strip" id="sugg-strip">
+            <span class="sugg-chip" data-from="Delhi" data-to="Jaipur" data-dur="3-day" data-mode="train" data-budget="6000">🏰 Delhi→Jaipur</span>
+            <span class="sugg-chip" data-from="Mumbai" data-to="Goa" data-dur="3-day" data-mode="bus" data-budget="6000">🏖️ Mumbai→Goa</span>
+            <span class="sugg-chip" data-from="Bhubaneswar" data-to="Puri" data-dur="2-day" data-mode="bike" data-budget="3000">🛕 BBSR→Puri</span>
+            <span class="sugg-chip" data-from="Bangalore" data-to="Coorg" data-dur="2-day" data-mode="car" data-budget="5000">☕ BLR→Coorg</span>
+            <span class="sugg-chip" data-from="Delhi" data-to="Manali" data-dur="5-day" data-mode="bus" data-budget="10000">🏔️ Delhi→Manali</span>
+            <span class="sugg-chip" data-from="Chennai" data-to="Pondicherry" data-dur="2-day" data-mode="bike" data-budget="3000">🇫🇷 Chennai→Pondy</span>
+          </div>
+        </div>
+
+        <!-- Travel Mode -->
+        <div class="form-group">
+          <label class="form-label">🏍️ Travel Mode</label>
+          <div class="mode-grid">
+            <button class="mode-btn selected" data-mode="bike"><span class="mode-emoji">🏍️</span>Bike</button>
+            <button class="mode-btn" data-mode="car"><span class="mode-emoji">🚗</span>Car</button>
+            <button class="mode-btn" data-mode="train"><span class="mode-emoji">🚂</span>Train</button>
+            <button class="mode-btn" data-mode="bus"><span class="mode-emoji">🚌</span>Bus</button>
+            <button class="mode-btn" data-mode="flight"><span class="mode-emoji">✈️</span>Flight</button>
+          </div>
+        </div>
+
+        <!-- Source & Destination -->
+        <div class="form-group">
+          <label class="form-label">📍 From</label>
+          <div class="input-group"><span class="input-icon">📍</span>
+            <input type="text" class="form-input" id="p-source" placeholder="City (e.g. Delhi, Mumbai)" list="india-cities" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">🏁 To</label>
+          <div class="input-group"><span class="input-icon">🏁</span>
+            <input type="text" class="form-input" id="p-dest" placeholder="City or destination" list="india-cities" />
+          </div>
+        </div>
+        <datalist id="india-cities">
+          <option value="Mumbai"><option value="Delhi"><option value="Bangalore"><option value="Chennai">
+          <option value="Kolkata"><option value="Hyderabad"><option value="Ahmedabad"><option value="Pune">
+          <option value="Jaipur"><option value="Lucknow"><option value="Bhubaneswar"><option value="Puri">
+          <option value="Goa"><option value="Kochi"><option value="Agra"><option value="Varanasi">
+          <option value="Rishikesh"><option value="Shimla"><option value="Manali"><option value="Darjeeling">
+          <option value="Udaipur"><option value="Jodhpur"><option value="Amritsar"><option value="Mysore">
+          <option value="Ooty"><option value="Coorg"><option value="Munnar"><option value="Alleppey">
+          <option value="Leh"><option value="Hampi"><option value="Pondicherry"><option value="Konark">
+          <option value="Daringbadi"><option value="Srinagar"><option value="Tawang"><option value="Kaziranga">
+          <option value="Rann of Kutch"><option value="Haridwar"><option value="Coimbatore"><option value="Patna">
+        </datalist>
+
+        <!-- Duration slider 1-15 days -->
+        <div class="form-group">
+          <label class="form-label">📆 Duration — <span id="dur-label" class="gradient-text font-bold">2 Days</span></label>
+          <input type="range" class="budget-slider" id="p-duration" min="1" max="15" value="2" step="1" />
+          <div class="budget-labels"><span>1 Day</span><span>1 Week</span><span>15 Days</span></div>
+        </div>
+
+        <!-- Group size -->
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">👥 Group Size</label>
+            <input type="number" class="form-input" id="p-group" min="1" max="50" value="1" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">💰 Budget (₹) — <span id="budget-label" class="gradient-text">₹5,000</span></label>
+            <input type="range" class="budget-slider" id="p-budget" min="500" max="100000" step="500" value="5000" />
+            <div class="budget-labels"><span>₹500</span><span>₹50k</span><span>₹1L</span></div>
+          </div>
+        </div>
+
+        <!-- Interests -->
+        <div class="form-group">
+          <label class="form-label">❤️ Your Interests <span class="text-muted" style="font-weight:400;">(select all that apply)</span></label>
+          <div class="interest-tags">
+            <span class="interest-tag" data-interest="beach">🏖️ Beach</span>
+            <span class="interest-tag" data-interest="hill">🏔️ Hills</span>
+            <span class="interest-tag" data-interest="temple">🛕 Temple</span>
+            <span class="interest-tag" data-interest="adventure">🧗 Adventure</span>
+            <span class="interest-tag" data-interest="food">🍛 Food</span>
+            <span class="interest-tag" data-interest="heritage">🏛️ Heritage</span>
+          </div>
+        </div>
+
+        <button class="btn btn-primary btn-full btn-lg" id="generate-btn" style="margin-top:8px;">
+          🤖 Generate AI Itinerary
+        </button>
+        <p class="text-muted text-sm text-center" style="margin-top:8px;">Powered by OpenAI · Works without API key in demo mode</p>
+      </div>
+
+      <!-- Result Panel -->
+      <div class="result-panel">
+        <div class="result-empty" id="result-empty">
+          <div style="font-size:4rem;">🗺️</div>
+          <h3>Your Itinerary Appears Here</h3>
+          <p>Fill in the form and click <strong>Generate AI Itinerary</strong></p>
+          <div class="sugg-strip" style="justify-content:center;">
+            <span class="sugg-chip" data-from="Delhi" data-to="Agra" data-dur="2-day" data-mode="train" data-budget="4000">→ Try: Delhi to Agra</span>
+            <span class="sugg-chip" data-from="Mumbai" data-to="Goa" data-dur="3-day" data-mode="bus" data-budget="6000">→ Try: Mumbai to Goa</span>
+            <span class="sugg-chip" data-from="Bangalore" data-to="Ooty" data-dur="2-day" data-mode="car" data-budget="4000">→ Try: Bangalore to Ooty</span>
+          </div>
+        </div>
+
+        <div id="result-area" style="display:none;">
+          <!-- Filled dynamically -->
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { initTheme, toggleTheme, initNavbar, updateNavAuth, api, showToast, isLoggedIn, formatINR, downloadTripPDF, requireAuth } from '/src/js/api.js';
+    if (!requireAuth()) throw new Error('redirect');
+    import { saveTripState, getTripState, getGoogleMapsUrl } from '/src/js/tripState.js';
+
+    let theme = initTheme(); initNavbar(); updateNavAuth();
+    const themeBtn = document.getElementById('theme-toggle');
+    themeBtn.textContent = theme === 'dark' ? '☀️' : '🌙';
+    themeBtn.addEventListener('click', () => { theme = toggleTheme(); themeBtn.textContent = theme === 'dark' ? '☀️' : '🌙'; });
+
+    let selectedMode = 'bike';
+    let selectedInterests = [];
+
+    // ── Auto-save helper (call whenever any field changes) ──────────
+    function saveCurrentFormState() {
+      saveTripState({
+        from:        document.getElementById('p-source').value.trim(),
+        to:          document.getElementById('p-dest').value.trim(),
+        duration:    parseInt(document.getElementById('p-duration').value) || 2,
+        budget:      parseInt(document.getElementById('p-budget').value) || 5000,
+        travelMode:  selectedMode,
+        groupSize:   parseInt(document.getElementById('p-group').value) || 1,
+        interests:   selectedInterests,
+      });
+    }
+
+    // Mode buttons
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        selectedMode = btn.dataset.mode;
+        saveCurrentFormState();
+      });
+    });
+
+    // Interest tags
+    document.querySelectorAll('.interest-tag').forEach(tag => {
+      tag.addEventListener('click', () => {
+        tag.classList.toggle('selected');
+        const int = tag.dataset.interest;
+        if (tag.classList.contains('selected')) selectedInterests.push(int);
+        else selectedInterests = selectedInterests.filter(i => i !== int);
+        saveCurrentFormState();
+      });
+    });
+
+    // Duration slider
+    const durSlider = document.getElementById('p-duration');
+    durSlider.addEventListener('input', () => {
+      const v = parseInt(durSlider.value);
+      document.getElementById('dur-label').textContent = v + (v === 1 ? ' Day' : ' Days');
+      saveCurrentFormState();
+    });
+
+    // Budget slider
+    const budgetSlider = document.getElementById('p-budget');
+    budgetSlider.addEventListener('input', () => {
+      document.getElementById('budget-label').textContent = formatINR(parseInt(budgetSlider.value));
+      saveCurrentFormState();
+    });
+
+    // Source / dest / group inputs
+    ['p-source', 'p-dest', 'p-group'].forEach(id =>
+      document.getElementById(id).addEventListener('change', saveCurrentFormState)
+    );
+
+    // ── Restore previous session ─────────────────────────────────
+    const savedState = getTripState();
+    if (savedState) {
+      if (savedState.from)      document.getElementById('p-source').value = savedState.from;
+      if (savedState.to)        document.getElementById('p-dest').value   = savedState.to;
+      if (savedState.duration)  { durSlider.value = savedState.duration; document.getElementById('dur-label').textContent = savedState.duration + (savedState.duration === 1 ? ' Day' : ' Days'); }
+      if (savedState.budget)    { budgetSlider.value = savedState.budget; document.getElementById('budget-label').textContent = formatINR(savedState.budget); }
+      if (savedState.groupSize) document.getElementById('p-group').value = savedState.groupSize;
+      if (savedState.travelMode) {
+        selectedMode = savedState.travelMode;
+        document.querySelectorAll('.mode-btn').forEach(b => { b.classList.remove('selected'); if (b.dataset.mode === savedState.travelMode) b.classList.add('selected'); });
+      }
+      if (savedState.interests?.length) {
+        selectedInterests = [...savedState.interests];
+        document.querySelectorAll('.interest-tag').forEach(tag => { if (savedState.interests.includes(tag.dataset.interest)) tag.classList.add('selected'); });
+      }
+    }
+
+    // Quick suggestion chips
+    function applySuggestion(el) {
+      const { from, to, dur, mode, budget } = el.dataset;
+      if (from) document.getElementById('p-source').value = from;
+      if (to)   document.getElementById('p-dest').value   = to;
+      if (dur)  { const days = parseInt(dur); durSlider.value = days; document.getElementById('dur-label').textContent = days + (days === 1 ? ' Day' : ' Days'); }
+      if (mode) { document.querySelectorAll('.mode-btn').forEach(b => { b.classList.remove('selected'); if (b.dataset.mode === mode) b.classList.add('selected'); }); selectedMode = mode; }
+      if (budget) { budgetSlider.value = budget; document.getElementById('budget-label').textContent = formatINR(parseInt(budget)); }
+      saveCurrentFormState();
+    }
+    document.querySelectorAll('.sugg-chip').forEach(chip => chip.addEventListener('click', () => applySuggestion(chip)));
+
+    // URL params (deep-link)
+    const params = new URLSearchParams(location.search);
+    if (params.get('src') || params.get('from')) document.getElementById('p-source').value = params.get('src') || params.get('from');
+    if (params.get('dest') || params.get('to'))  document.getElementById('p-dest').value   = params.get('dest') || params.get('to');
+    if (params.get('dur'))    { const v = parseInt(params.get('dur')); durSlider.value = v || 2; document.getElementById('dur-label').textContent = (v || 2) + ' Days'; }
+    if (params.get('mode'))   { selectedMode = params.get('mode'); document.querySelectorAll('.mode-btn').forEach(b => { b.classList.remove('selected'); if (b.dataset.mode === params.get('mode')) b.classList.add('selected'); }); }
+    if (params.get('budget')) { budgetSlider.value = params.get('budget'); document.getElementById('budget-label').textContent = formatINR(parseInt(params.get('budget'))); }
+
+    let currentTrip = null;
+
+    document.getElementById('generate-btn').addEventListener('click', async () => {
+      const source      = document.getElementById('p-source').value.trim();
+      const destination = document.getElementById('p-dest').value.trim();
+      const days     = parseInt(durSlider.value);
+      const duration = `${days}-day`;
+      const budget   = parseInt(budgetSlider.value);
+      const groupSize = parseInt(document.getElementById('p-group').value) || 1;
+
+      if (!source || !destination) { showToast('Please enter source and destination', 'error'); return; }
+      saveCurrentFormState(); // save before API call
+
+      const btn = document.getElementById('generate-btn');
+      btn.disabled = true; btn.innerHTML = '<span class="spinner" style="width:18px;height:18px;border-width:2px;"></span> Generating…';
+      document.getElementById('result-empty').style.display = 'none';
+      document.getElementById('result-area').style.display  = 'none';
+
+      try {
+        const data = await api.post('/trips/generate', { source, destination, duration, travelMode: selectedMode, budget, groupSize, interests: selectedInterests });
+        currentTrip = data.trip;
+
+        // ✅ Save full result so Map, Hotels, Tracker auto-load it
+        saveTripState({
+          from: source, to: destination, duration: days, budget,
+          travelMode: selectedMode, groupSize, interests: selectedInterests,
+          itinerary:     currentTrip.itinerary,
+          costBreakdown: currentTrip.costBreakdown,
+          totalCost:     currentTrip.totalEstimatedCost || budget,
+          scenicSpots:   currentTrip.scenicSpots,
+          foodSpots:     currentTrip.foodSpots,
+          hiddenGems:    currentTrip.hiddenGems,
+        });
+
+        renderResult(currentTrip);
+        document.getElementById('result-area').style.display = 'block';
+        document.getElementById('result-area').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } catch (err) {
+        showToast('Generation failed: ' + err.message, 'error');
+        document.getElementById('result-empty').style.display = 'flex';
+      } finally {
+        btn.disabled = false; btn.innerHTML = '🤖 Generate AI Itinerary';
+      }
+    });
+
+    function renderResult(trip) {
+      const modeEmoji = { bike: '🏍️', car: '🚗', train: '🚂', bus: '🚌', flight: '✈️' };
+      const breakdownKeys   = ['fuel', 'hotel', 'food', 'activities', 'misc'];
+      const breakdownLabels = { fuel: '⛽ Travel', hotel: '🏨 Stay', food: '🍛 Food', activities: '🎥 Fun', misc: '🛒 Misc' };
+      const total   = trip.totalEstimatedCost || trip.budget;
+      const mapsUrl = getGoogleMapsUrl({ from: trip.source, to: trip.destination, travelMode: trip.travelMode });
+
+      document.getElementById('result-area').innerHTML = `
+        <div class="result-hero">
+          <h2>${trip.source} → ${trip.destination}</h2>
+          <p style="color:rgba(255,255,255,0.75); margin-top:4px; font-size:0.9rem;">${trip.summary || ''}</p>
+          <div class="trip-chips">
+            <span class="trip-chip">📆 ${trip.duration}</span>
+            <span class="trip-chip">${modeEmoji[trip.travelMode] || '🚗'} ${trip.travelMode}</span>
+            <span class="trip-chip">👥 ${trip.groupSize || 1} person(s)</span>
+            <span class="trip-chip">💰 ${formatINR(total)}</span>
+            ${trip.budgetTier ? `<span class="trip-chip">🏷️ ${trip.budgetTier}</span>` : ''}
+          </div>
+        </div>
+        <div class="cost-grid">
+          ${breakdownKeys.filter(k => trip.costBreakdown?.[k]).map(k => `
+              <div class="cost-lbl">${breakdownLabels[k] || k}</div>
+            </div>`).join('')}
+          <div class="cost-card" style="border-color:var(--indigo);">
+            <div class="cost-val" style="font-size:1.05rem; color:var(--cyan);">${formatINR(total)}</div>
+            <div class="cost-lbl">💰 Total</div>
+          </div>
+        </div>
+
+        <!-- Day itinerary -->
+        <h3 style="margin-bottom:12px;">📅 Day-wise Itinerary</h3>
+        ${(trip.itinerary || []).map(day => `
+          <div class="day-accordion">
+            <div class="day-header" onclick="toggleDay(this)">
+              <div class="day-num">${day.day}</div>
+              <div class="day-title">${day.title || 'Day ' + day.day}</div>
+              <span class="day-cost">${day.estimatedCost ? formatINR(day.estimatedCost) : ''}</span>
+              <span>▼</span>
+            </div>
+            <div class="day-body ${day.day === 1 ? 'open' : ''}">
+              <div class="time-item"><span class="time-label">🌅 Morning</span><span>${day.morning}</span></div>
+              <div class="time-item"><span class="time-label">☀️ Afternoon</span><span>${day.afternoon}</span></div>
+              <div class="time-item"><span class="time-label">🌙 Evening</span><span>${day.evening}</span></div>
+              ${day.food?.length ? `<div class="time-item"><span class="time-label">🍛 Food</span><span>${day.food.join(' · ')}</span></div>` : ''}
+              ${day.tips ? `<div class="time-item"><span class="time-label" style="background:rgba(251,191,36,0.1);color:#fbbf24;">💡 Tip</span><span>${day.tips}</span></div>` : ''}
+            </div>
+          </div>`).join('')}
+
+        <!-- Scenic spots -->
+        ${trip.scenicSpots?.length ? `
+          <h3 style="margin:20px 0 12px;">🌄 Scenic Stops</h3>
+          <div class="spot-chips">${trip.scenicSpots.map(s => `<span class="spot-chip">📍 ${s}</span>`).join('')}</div>` : ''}
+
+        <!-- Food spots -->
+        ${trip.foodSpots?.length ? `
+          <h3 style="margin:16px 0 12px;">🍛 Best Food Spots</h3>
+          <div class="spot-chips">${trip.foodSpots.map(s => `<span class="spot-chip">🍴 ${s}</span>`).join('')}</div>` : ''}
+
+        <!-- Hidden gems -->
+        ${trip.hiddenGems?.length ? `
+          <h3 style="margin:16px 0 12px;">💎 Hidden Gems</h3>
+          <div class="spot-chips">${trip.hiddenGems.map(s => `<span class="spot-chip">✨ ${s}</span>`).join('')}</div>` : ''}
+
+        <!-- Actions -->
+        <div class="action-bar">
+          <button class="btn btn-primary" id="save-btn" onclick="saveCurrentTrip()">❤️ Save Trip</button>
+          <button class="btn btn-secondary" onclick="downloadPDF()">📥 Download PDF</button>
+          <a href="/src/pages/hotels.html?dest=${encodeURIComponent(trip.destination)}" class="btn btn-secondary">🏨 Find Hotels</a>
+          <a href="/src/pages/map.html?from=${encodeURIComponent(trip.source)}&to=${encodeURIComponent(trip.destination)}" class="btn btn-secondary">🗺️ View on Map</a>
+          <a href="/src/pages/tracker.html?budget=${trip.budget}" class="btn btn-secondary">📊 Track Budget</a>
+          <a href="/src/pages/booking.html?dest=${encodeURIComponent(trip.destination)}" class="btn btn-secondary">📅 Book Stay</a>
+        </div>
+      `;
+    }
+
+    window.toggleDay = (header) => {
+      const body = header.nextElementSibling;
+      body.classList.toggle('open');
+      const arrow = header.querySelector('span:last-child');
+      if (arrow) arrow.textContent = body.classList.contains('open') ? '▲' : '▼';
+    };
+
+    window.saveCurrentTrip = async () => {
+      if (!isLoggedIn()) { showToast('Please login to save trips', 'info'); return; }
+      if (!currentTrip?._id || currentTrip._id.startsWith('demo')) { showToast('Please login for trip saving', 'info'); return; }
+      try { await api.put(`/trips/${currentTrip._id}/save`); showToast('Trip saved! ❤️', 'success'); } catch (e) { showToast('Could not save trip', 'error'); }
+    };
+
+    window.downloadPDF = () => { if (currentTrip) downloadTripPDF(currentTrip); };
+  </script>
+</body>
+</html>

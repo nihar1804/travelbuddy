@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Explore Odisha — Travel Buddy</title>
+  <meta name="description" content="Explore the best beaches, hills, temples and hidden gems of Odisha curated for young Indian travelers." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌏</text></svg>" />
+  <link rel="stylesheet" href="/src/css/main.css" />
+  <style>
+    .page-root { min-height:100vh; padding-top:80px; }
+    .explore-header { padding:48px 0 32px; text-align:center; }
+    .cat-tabs { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-bottom:40px; }
+    .cat-tab {
+      padding:10px 24px; border-radius:var(--r-full);
+      background:var(--bg-card); border:1px solid var(--border);
+      font-weight:600; font-size:0.9rem; color:var(--text-secondary);
+      cursor:pointer; transition:var(--transition); display:flex; align-items:center; gap:8px;
+    }
+    .cat-tab:hover { border-color:var(--indigo); color:var(--indigo); }
+    .cat-tab.active { background:var(--grad-primary); color:white; border-color:transparent; }
+    .dest-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:24px; }
+    .dest-card-new {
+      border-radius:var(--r-xl); overflow:hidden;
+      background:var(--bg-card); border:1px solid var(--border);
+      transition:var(--transition); cursor:pointer;
+    }
+    .dest-card-new:hover { transform:translateY(-6px); box-shadow:var(--shadow-lg); border-color:var(--border-strong); }
+    .dest-img {
+      height:200px; display:flex; align-items:center; justify-content:center;
+      font-size:5rem; position:relative; overflow:hidden;
+    }
+    .dest-img-overlay { position:absolute; inset:0; opacity:0.6; }
+    .dest-info { padding:20px; }
+    .dest-info h3 { margin-bottom:4px; }
+    .dest-info .dest-loc { font-size:0.8rem; color:var(--text-muted); margin-bottom:8px; display:flex; align-items:center; gap:4px; }
+    .dest-info .dest-desc { font-size:0.875rem; line-height:1.6; margin-bottom:12px; }
+    .dest-tags { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; }
+    .dest-footer { display:flex; justify-content:space-between; align-items:center; }
+    .dest-budget { font-size:0.8rem; color:var(--text-muted); }
+    .quick-plan-btn { padding:6px 14px; border-radius:var(--r-full); font-size:0.8rem; }
+
+
+    .search-bar { max-width:480px; margin:0 auto 32px; }
+    .search-input-wrap { position:relative; }
+    .search-input-wrap .form-input { padding-left:44px; border-radius:var(--r-full); }
+    .search-icon { position:absolute; left:16px; top:50%; transform:translateY(-50%); font-size:18px; }
+    @media (max-width:480px) { .dest-grid { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <nav class="navbar" id="navbar">
+    <a class="nav-logo" href="/"><div class="logo-icon">🌏</div><span>Travel<span class="gradient-text">Buddy</span></span></a>
+    <div class="nav-links">
+      <a href="/src/pages/planner.html" class="nav-link">✈️ Plan Trip</a>
+      <a href="/src/pages/explore.html" class="nav-link active">🗺️ Explore</a>
+
+      <a href="/src/pages/booking.html" class="nav-link">📅 Book</a>
+    </div>
+    <div class="nav-actions">
+      <button class="theme-toggle" id="theme-toggle">🌙</button>
+      <a href="/src/pages/auth.html" class="btn btn-primary btn-sm" id="nav-auth-btn">Login</a>
+      <div id="nav-user-menu" style="display:none; align-items:center; gap:8px;">
+        <a href="/src/pages/dashboard.html" class="btn btn-secondary btn-sm">👤 <span id="nav-user-name"></span></a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="page-root">
+    <div class="container">
+      <div class="explore-header" data-reveal>
+        <div class="section-tag">🗺️ Explore</div>
+        <h1>Discover Odisha</h1>
+        <p style="max-width:500px; margin:12px auto 0;">Handpicked beaches, sacred temples, misty hills and secret spots waiting for you</p>
+      </div>
+
+      <div class="search-bar" data-reveal>
+        <div class="search-input-wrap">
+          <span class="search-icon">🔍</span>
+          <input type="text" class="form-input" id="search-input" placeholder="Search destinations..." />
+        </div>
+      </div>
+
+      <div class="cat-tabs" data-reveal>
+        <button class="cat-tab active" data-cat="all">🌟 All</button>
+        <button class="cat-tab" data-cat="beaches">🏖️ Beaches</button>
+        <button class="cat-tab" data-cat="hills">🏔️ Hills</button>
+        <button class="cat-tab" data-cat="temples">🛕 Temples</button>
+        <button class="cat-tab" data-cat="hidden">💎 Hidden Gems</button>
+      </div>
+
+      <div class="dest-grid" id="dest-grid">
+        <div class="card" style="min-height:200px; display:flex; align-items:center; justify-content:center;">
+          <div class="spinner"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <nav class="bottom-nav">
+    <div class="bottom-nav-inner">
+      <a class="bottom-nav-item" href="/"><span class="nav-icon">🏠</span>Home</a>
+      <a class="bottom-nav-item" href="/src/pages/planner.html"><span class="nav-icon">✈️</span>Plan</a>
+      <a class="bottom-nav-item active" href="/src/pages/explore.html"><span class="nav-icon">🗺️</span>Explore</a>
+      <a class="bottom-nav-item" href="/src/pages/tracker.html"><span class="nav-icon">📊</span>Tracker</a>
+      <a class="bottom-nav-item" href="/src/pages/dashboard.html"><span class="nav-icon">👤</span>Profile</a>
+    </div>
+  </nav>
+
+  <script type="module">
+    import { initTheme, toggleTheme, initNavbar, initScrollReveal, updateNavAuth, api, showToast } from '/src/js/api.js';
+
+    let theme = initTheme();
+    initNavbar(); initScrollReveal(); updateNavAuth();
+    const themeBtn = document.getElementById('theme-toggle');
+    themeBtn.textContent = theme === 'dark' ? '☀️' : '🌙';
+    themeBtn.addEventListener('click', () => { theme = toggleTheme(); themeBtn.textContent = theme === 'dark' ? '☀️' : '🌙'; });
+
+    const bgColors = {
+      beaches: ['linear-gradient(135deg,#0ea5e9,#0369a1)', '#0ea5e9'],
+      hills: ['linear-gradient(135deg,#16a34a,#166534)', '#16a34a'],
+      temples: ['linear-gradient(135deg,#ea580c,#9a3412)', '#ea580c'],
+      hidden: ['linear-gradient(135deg,#7c3aed,#4c1d95)', '#7c3aed'],
+    };
+    const emojis = { beaches: '🌊', hills: '🏔️', temples: '🛕', hidden: '💎' };
+
+    let allDestinations = {};
+    let currentCat = 'all';
+    let searchQuery = '';
+
+    async function loadDestinations() {
+      try {
+        const data = await api.get('/explore/destinations');
+        allDestinations = data.destinations;
+        renderGrid();
+      } catch (err) {
+        showToast('Could not load destinations', 'error');
+      }
+    }
+
+    function renderGrid() {
+      const grid = document.getElementById('dest-grid');
+      let items = [];
+
+      const cats = currentCat === 'all' ? ['beaches','hills','temples','hidden'] : [currentCat];
+      cats.forEach(cat => {
+        (allDestinations[cat] || []).forEach(d => items.push({ ...d, _cat: cat }));
+      });
+
+      if (searchQuery) {
+        const q = searchQuery.toLowerCase();
+        items = items.filter(d => d.name.toLowerCase().includes(q) || d.location?.toLowerCase().includes(q) || d.description.toLowerCase().includes(q));
+      }
+
+      if (items.length === 0) {
+        grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:60px; color:var(--text-muted);">
+          <div style="font-size:3rem; margin-bottom:16px;">🔍</div>
+          <p>No destinations found. Try a different search.</p>
+        </div>`;
+        return;
+      }
+
+      grid.innerHTML = items.map(d => {
+        const [bg, accent] = bgColors[d._cat] || ['linear-gradient(135deg,#6366f1,#8b5cf6)', '#6366f1'];
+        const emoji = emojis[d._cat] || '📍';
+        const stars = '⭐'.repeat(Math.floor(d.rating || 4));
+        return `
+          <div class="dest-card-new" data-reveal>
+            <div class="dest-img" style="background:${bg};">
+              <span style="z-index:1; position:relative;">${emoji}</span>
+              <div class="dest-img-overlay" style="background:${bg}; opacity:0.3;"></div>
+            </div>
+            <div class="dest-info">
+              <div style="display:flex; justify-content:space-between; align-items:start; margin-bottom:4px;">
+                <h3>${d.name}</h3>
+                <span style="font-size:0.85rem; color:#fbbf24;">${stars} ${d.rating}</span>
+              </div>
+              <div class="dest-loc">📍 ${d.location || ''} ${d.distance ? '· ' + d.distance : ''}</div>
+              <p class="dest-desc">${d.description}</p>
+              <div class="dest-tags">
+                ${(d.tags || []).map(t => `<span class="badge badge-primary">${t}</span>`).join('')}
+                ${d.bestTime ? `<span class="badge badge-success">📅 ${d.bestTime}</span>` : ''}
+              </div>
+              <div class="dest-footer">
+                <span class="dest-budget">💰 ${d.budget || 'Ask us'}</span>
+                <a href="/src/pages/planner.html?dest=${encodeURIComponent(d.name)}&src=Bhubaneswar&dur=2-day&mode=bike&budget=3000" class="btn btn-primary btn-sm quick-plan-btn">Plan Trip →</a>
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    // Category tabs
+    document.querySelectorAll('.cat-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.cat-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        currentCat = tab.dataset.cat;
+        renderGrid();
+        // Update URL
+        const url = new URL(location.href);
+        if (currentCat !== 'all') url.searchParams.set('cat', currentCat);
+        else url.searchParams.delete('cat');
+        history.replaceState(null, '', url);
+      });
+    });
+
+    // Search
+    document.getElementById('search-input').addEventListener('input', (e) => {
+      searchQuery = e.target.value.trim();
+      renderGrid();
+    });
+
+    // Read URL params
+    const params = new URLSearchParams(location.search);
+    if (params.get('cat')) {
+      currentCat = params.get('cat');
+      document.querySelectorAll('.cat-tab').forEach(t => t.classList.toggle('active', t.dataset.cat === currentCat || (currentCat === 'all' && t.dataset.cat === 'all')));
+    }
+
+    loadDestinations();
+  </script>
+</body>
+</html>

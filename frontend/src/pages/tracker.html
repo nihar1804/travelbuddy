@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Budget Tracker — Travel Buddy</title>
+  <meta name="description" content="Track your trip expenses — food, travel, hotel — with live charts and daily breakdown." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌏</text></svg>" />
+  <link rel="stylesheet" href="/src/css/main.css" />
+  <style>
+    .page-root { min-height: 100vh; padding-top: 80px; }
+    .tracker-layout { display: grid; grid-template-columns: 340px 1fr; gap: 24px; padding: 32px 0; align-items: start; }
+    .entry-panel { position: sticky; top: 88px; }
+    .summary-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 24px; }
+    .summary-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 16px; text-align: center; }
+    .summary-val { font-size: 1.4rem; font-weight: 900; font-family: var(--font-display); }
+    .summary-lbl { font-size: 0.75rem; color: var(--text-muted); margin-top: 4px; }
+    .chart-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-xl); padding: 20px; margin-bottom: 24px; }
+    .chart-wrap { position: relative; height: 220px; }
+    .expense-list { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-xl); overflow: hidden; }
+    .expense-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+    .expense-row { display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--border); transition: var(--transition); }
+    .expense-row:last-child { border: none; }
+    .expense-row:hover { background: var(--bg-tertiary); }
+    .expense-icon { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0; }
+    .expense-info { flex: 1; min-width: 0; }
+    .expense-name { font-weight: 600; font-size: 0.875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .expense-meta { font-size: 0.75rem; color: var(--text-muted); }
+    .expense-amount { font-weight: 700; font-family: var(--font-display); font-size: 0.95rem; white-space: nowrap; }
+    .expense-del { background: none; border: none; cursor: pointer; color: var(--text-muted); font-size: 1rem; padding: 4px 6px; border-radius: var(--r-sm); transition: var(--transition); flex-shrink: 0; }
+    .expense-del:hover { color: #ef4444; background: rgba(239,68,68,0.1); }
+    .budget-bar-wrap { margin-top: 12px; }
+    .budget-bar-bg { height: 10px; border-radius: var(--r-full); background: var(--bg-tertiary); overflow: hidden; }
+    .budget-bar-fill { height: 100%; border-radius: var(--r-full); background: var(--grad-primary); transition: width 0.8s ease; }
+    .budget-bar-fill.warning { background: linear-gradient(90deg, #f59e0b, #ef4444); }
+    .budget-bar-fill.danger  { background: linear-gradient(90deg, #ef4444, #dc2626); }
+    .empty-expenses { text-align: center; padding: 40px; color: var(--text-muted); }
+    .trip-banner { background: rgba(99,102,241,0.1); border: 1px solid rgba(99,102,241,0.3); border-radius: var(--r-lg); padding: 10px 14px; font-size: 0.82rem; color: var(--indigo); display: flex; align-items: center; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .cat-legend { display: flex; flex-direction: column; gap: 8px; font-size: 0.82rem; }
+    .chart-empty-msg { text-align: center; color: var(--text-muted); font-size: 0.85rem; padding: 24px 0; }
+    @media (max-width: 900px) { .tracker-layout { grid-template-columns: 1fr; } .entry-panel { position: static; } }
+    @media (max-width: 480px) { .summary-row { grid-template-columns: 1fr 1fr; } }
+  </style>
+</head>
+<body>
+  <nav class="navbar" id="navbar">
+    <a class="nav-logo" href="/"><div class="logo-icon">🌏</div><span>Travel<span class="gradient-text">Buddy</span></span></a>
+    <div class="nav-links">
+      <a href="/src/pages/planner.html" class="nav-link">✈️ Plan</a>
+      <a href="/src/pages/explore.html" class="nav-link">🗺️ Explore</a>
+      <a href="/src/pages/hotels.html" class="nav-link">🏨 Hotels</a>
+      <a href="/src/pages/map.html" class="nav-link">🗺️ Map</a>
+      <a href="/src/pages/tracker.html" class="nav-link active">📊 Tracker</a>
+    </div>
+    <div class="nav-actions">
+      <button class="theme-toggle" id="theme-toggle">🌙</button>
+    </div>
+  </nav>
+
+  <main class="page-root">
+    <div class="container">
+      <div style="padding-top:32px;" data-reveal>
+        <div class="section-tag">📊 Budget Tracker</div>
+        <h1>Track Your Expenses</h1>
+        <p class="text-muted">Log expenses as you travel — see where your money goes</p>
+      </div>
+
+      <!-- Auto-load banner (filled by JS) -->
+      <div id="trip-banner" class="trip-banner" style="display:none; margin-top:16px;"></div>
+
+      <div class="tracker-layout">
+        <!-- ── Entry Form ─────────────────────────────────────────── -->
+        <div class="entry-panel" data-reveal>
+          <div class="card">
+            <h3 style="margin-bottom:20px;">➕ Add Expense</h3>
+
+            <div class="form-group">
+              <label class="form-label">🏷️ Description</label>
+              <input type="text" class="form-input" id="exp-name" placeholder="e.g. Lunch at dhaba, Bus ticket" autocomplete="off" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">💰 Amount (₹)</label>
+              <div class="input-group"><span class="input-icon">₹</span>
+                <input type="number" class="form-input" id="exp-amount" placeholder="0" min="1" step="1" />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">📂 Category</label>
+                <select class="form-select" id="exp-cat">
+                  <option value="food">🍛 Food</option>
+                  <option value="travel">🚗 Travel</option>
+                  <option value="hotel">🏨 Hotel</option>
+                  <option value="activities">🎭 Activities</option>
+                  <option value="shopping">🛍️ Shopping</option>
+                  <option value="misc">📦 Misc</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">📅 Day</label>
+                <input type="number" class="form-input" id="exp-day" value="1" min="1" max="30" />
+              </div>
+            </div>
+
+            <button class="btn btn-primary btn-full" id="add-expense-btn" style="margin-top:4px;">+ Add Expense</button>
+
+            <div class="divider" style="margin: 16px 0;"></div>
+
+            <div class="form-group">
+              <label class="form-label">🎯 Trip Budget (₹)</label>
+              <div class="input-group"><span class="input-icon">₹</span>
+                <input type="number" class="form-input" id="trip-budget" placeholder="e.g. 5000" min="0" />
+              </div>
+            </div>
+
+            <!-- Budget bar -->
+            <div class="budget-bar-wrap" id="budget-bar-section" style="display:none;">
+              <div style="display:flex; justify-content:space-between; font-size:0.8rem; margin-bottom:6px; color:var(--text-secondary);">
+                <span>Spent</span><span id="bar-label"></span>
+              </div>
+              <div class="budget-bar-bg">
+                <div class="budget-bar-fill" id="budget-bar" style="width:0%"></div>
+              </div>
+            </div>
+
+            <div style="display:flex; gap:8px; margin-top:16px;">
+              <button class="btn btn-secondary btn-sm" id="export-btn">📥 Export CSV</button>
+              <button class="btn btn-sm" style="color:var(--rose);" id="clear-btn">🗑️ Clear All</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Right Panel: Stats + Charts + List ────────────────── -->
+        <div>
+          <!-- Summary cards -->
+          <div class="summary-row" data-reveal>
+            <div class="summary-card">
+              <div class="summary-val gradient-text" id="s-total">₹0</div>
+              <div class="summary-lbl">Total Spent</div>
+            </div>
+            <div class="summary-card">
+              <div class="summary-val" id="s-remaining" style="color:var(--cyan);">₹—</div>
+              <div class="summary-lbl">Remaining</div>
+            </div>
+            <div class="summary-card">
+              <div class="summary-val" id="s-count">0</div>
+              <div class="summary-lbl">Expenses</div>
+            </div>
+          </div>
+
+          <!-- Daily chart -->
+          <div class="chart-card" data-reveal>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+              <h3>📈 Daily Spending</h3>
+              <div style="display:flex; gap:8px;">
+                <button class="btn btn-sm chart-type-btn active" data-type="bar">📊 Bar</button>
+                <button class="btn btn-sm chart-type-btn" data-type="line">📈 Line</button>
+              </div>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="daily-chart"></canvas>
+            </div>
+            <p id="chart-empty" class="chart-empty-msg">Add expenses to see your daily chart</p>
+          </div>
+
+          <!-- Category doughnut -->
+          <div class="chart-card" data-reveal>
+            <h3 style="margin-bottom:16px;">🥧 Category Breakdown</h3>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px; align-items:center;">
+              <div class="chart-wrap" style="height:180px;">
+                <canvas id="cat-chart"></canvas>
+              </div>
+              <div id="cat-legend" class="cat-legend">
+                <p class="chart-empty-msg" style="padding:0;">Add expenses to see breakdown</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Expense list -->
+          <div class="expense-list" data-reveal>
+            <div class="expense-header">
+              <h3>📋 All Expenses</h3>
+              <span class="badge badge-primary" id="total-badge">₹0</span>
+            </div>
+            <div id="expense-list-body">
+              <div class="empty-expenses">
+                <div style="font-size:2.5rem; margin-bottom:12px;">💸</div>
+                <p>No expenses yet — add your first one!</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Chart.js — loaded before inline script -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <!-- Auth guard — redirect to login if not authenticated -->
+  <script>
+    (function() {
+      if (!localStorage.getItem('tb_token')) {
+        var redirect = encodeURIComponent(location.pathname + location.search);
+        window.location.replace('/src/pages/auth.html?redirect=' + redirect);
+      }
+    })();
+  </script>
+
+  <!-- NON-module script to avoid ES module crash issues -->
+  <script>
+    // ── Helpers ──────────────────────────────────────────────────────────────
+    function formatINR(n) {
+      if (isNaN(n) || n == null) return '₹0';
+      return '₹' + Number(n).toLocaleString('en-IN');
+    }
+
+    // ── Theme ─────────────────────────────────────────────────────────────────
+    (function applyTheme() {
+      const saved = localStorage.getItem('tb_theme') || 'dark';
+      document.documentElement.setAttribute('data-theme', saved);
+      const btn = document.getElementById('theme-toggle');
+      if (btn) btn.textContent = saved === 'dark' ? '☀️' : '🌙';
+    })();
+
+    document.getElementById('theme-toggle').addEventListener('click', function() {
+      const current = document.documentElement.getAttribute('data-theme');
+      const next = current === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('tb_theme', next);
+      this.textContent = next === 'dark' ? '☀️' : '🌙';
+      updateCharts();
+    });
+
+    // ── Trip State (inline - no import needed) ────────────────────────────────
+    function getTripState() {
+      try { return JSON.parse(localStorage.getItem('tb_trip_state') || 'null'); } catch { return null; }
+    }
+
+    // ── Constants ─────────────────────────────────────────────────────────────
+    const STORAGE_KEY = 'tb_expenses';
+    const CAT_ICONS  = { food:'🍛', travel:'🚗', hotel:'🏨', activities:'🎭', shopping:'🛍️', misc:'📦' };
+    const CAT_COLORS = { food:'#f59e0b', travel:'#6366f1', hotel:'#06b6d4', activities:'#8b5cf6', shopping:'#ec4899', misc:'#9ca3af' };
+
+    // ── State ─────────────────────────────────────────────────────────────────
+    let expenses = [];
+    let dailyChart = null, catChart = null, currentChartType = 'bar';
+
+    try {
+      expenses = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      if (!Array.isArray(expenses)) expenses = [];
+    } catch (e) {
+      expenses = [];
+      console.warn('Could not parse saved expenses:', e);
+    }
+
+    // ── Auto-load trip budget from localStorage ───────────────────────────────
+    (function autoLoadTripState() {
+      try {
+        const tripState = getTripState();
+        const params = new URLSearchParams(location.search);
+
+        if (tripState && tripState.budget) {
+          document.getElementById('trip-budget').value = tripState.budget;
+          const banner = document.getElementById('trip-banner');
+          banner.style.display = 'flex';
+          banner.innerHTML = '🔄 <strong>Trip auto-loaded:</strong>&nbsp;' +
+            (tripState.from || '') + ' → ' + (tripState.to || '') +
+            '&nbsp;·&nbsp; Budget: <strong>' + formatINR(tripState.budget) + '</strong>' +
+            (tripState.duration ? '&nbsp;·&nbsp;' + tripState.duration + ' days' : '');
+        } else if (params.get('budget')) {
+          document.getElementById('trip-budget').value = params.get('budget');
+        }
+      } catch (e) {
+        console.warn('autoLoadTripState error:', e);
+      }
+    })();
+
+    // ── Persistence ───────────────────────────────────────────────────────────
+    function saveExpenses() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(expenses)); } catch(e) { console.warn(e); }
+    }
+
+    // ── Render all ────────────────────────────────────────────────────────────
+    function render() {
+      try { renderSummary(); } catch(e) { console.error('renderSummary:', e); }
+      try { renderList(); }    catch(e) { console.error('renderList:', e); }
+      try { updateCharts(); }  catch(e) { console.error('updateCharts:', e); }
+      try { updateBudgetBar(); } catch(e) { console.error('updateBudgetBar:', e); }
+    }
+
+    function renderSummary() {
+      const total  = expenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+      const budget = parseFloat(document.getElementById('trip-budget').value) || 0;
+      document.getElementById('s-total').textContent     = formatINR(total);
+      document.getElementById('s-count').textContent     = expenses.length;
+      document.getElementById('s-remaining').textContent = budget ? formatINR(Math.max(budget - total, 0)) : '₹—';
+      document.getElementById('total-badge').textContent = formatINR(total);
+    }
+
+    function renderList() {
+      const el = document.getElementById('expense-list-body');
+      if (!expenses.length) {
+        el.innerHTML = '<div class="empty-expenses"><div style="font-size:2.5rem;margin-bottom:12px;">💸</div><p>No expenses yet — add your first one!</p></div>';
+        return;
+      }
+      el.innerHTML = [...expenses].reverse().map((e, ri) => {
+        const i = expenses.length - 1 - ri;
+        const color = CAT_COLORS[e.category] || '#6366f1';
+        return '<div class="expense-row">' +
+          '<div class="expense-icon" style="background:' + color + '22;">' + (CAT_ICONS[e.category] || '💸') + '</div>' +
+          '<div class="expense-info">' +
+            '<div class="expense-name">' + (e.name || '') + '</div>' +
+            '<div class="expense-meta">Day ' + e.day + ' · ' + (e.category || '') + '</div>' +
+          '</div>' +
+          '<div class="expense-amount">' + formatINR(e.amount) + '</div>' +
+          '<button class="expense-del" onclick="deleteExpense(' + i + ')">✕</button>' +
+        '</div>';
+      }).join('');
+    }
+
+    function updateCharts() {
+      if (typeof Chart === 'undefined') { console.warn('Chart.js not loaded'); return; }
+
+      const isDark    = document.documentElement.getAttribute('data-theme') === 'dark';
+      const textColor = isDark ? '#94a3b8' : '#64748b';
+      const gridColor = isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.06)';
+      const isEmpty   = expenses.length === 0;
+
+      document.getElementById('chart-empty').style.display = isEmpty ? 'block' : 'none';
+
+      // ── Daily bar/line chart ──
+      const maxDay = isEmpty ? 1 : Math.max(...expenses.map(e => parseInt(e.day) || 1));
+      const dailyLabels = Array.from({ length: maxDay }, (_, i) => 'Day ' + (i + 1));
+      const dailyValues = Array.from({ length: maxDay }, (_, i) =>
+        expenses.filter(e => parseInt(e.day) === i + 1).reduce((s, e) => s + (Number(e.amount) || 0), 0)
+      );
+
+      const scaleOpts = {
+        x: { ticks: { color: textColor }, grid: { color: gridColor } },
+        y: { ticks: { color: textColor }, grid: { color: gridColor }, beginAtZero: true },
+      };
+
+      // Safely destroy + re-create daily chart
+      const dailyCanvas = document.getElementById('daily-chart');
+      if (dailyCanvas) {
+        if (dailyChart) { try { dailyChart.destroy(); } catch(e){} dailyChart = null; }
+        try {
+          dailyChart = new Chart(dailyCanvas, {
+            type: currentChartType,
+            data: {
+              labels: dailyLabels,
+              datasets: [{
+                label: 'Daily Spend', data: dailyValues,
+                backgroundColor: 'rgba(99,102,241,0.55)',
+                borderColor: '#6366f1', borderWidth: 2,
+                borderRadius: currentChartType === 'bar' ? 6 : 0,
+                fill: currentChartType === 'line', tension: 0.4,
+              }],
+            },
+            options: {
+              responsive: true, maintainAspectRatio: false,
+              plugins: {
+                legend: { display: false },
+                tooltip: { callbacks: { label: ctx => ' ' + formatINR(ctx.raw) } },
+              },
+              scales: scaleOpts,
+            },
+          });
+        } catch(e) { console.error('daily chart error:', e); }
+      }
+
+      // ── Category doughnut ──
+      const catMap = {};
+      expenses.forEach(e => { catMap[e.category] = (catMap[e.category] || 0) + (Number(e.amount) || 0); });
+      const catLabels = Object.keys(catMap);
+      const catValues = Object.values(catMap);
+      const catColors = catLabels.map(k => CAT_COLORS[k] || '#6366f1');
+
+      const catCanvas = document.getElementById('cat-chart');
+      if (catCanvas) {
+        if (catChart) { try { catChart.destroy(); } catch(e){} catChart = null; }
+        if (catLabels.length > 0) {
+          try {
+            catChart = new Chart(catCanvas, {
+              type: 'doughnut',
+              data: { labels: catLabels, datasets: [{ data: catValues, backgroundColor: catColors, borderWidth: 0, hoverOffset: 6 }] },
+              options: { responsive: true, maintainAspectRatio: false, cutout: '65%', plugins: { legend: { display: false } } },
+            });
+          } catch(e) { console.error('cat chart error:', e); }
+
+          const total = catValues.reduce((a, b) => a + b, 0);
+          document.getElementById('cat-legend').innerHTML = catLabels.map((k, i) =>
+            '<div style="display:flex;align-items:center;gap:8px;">' +
+              '<div style="width:12px;height:12px;border-radius:50%;background:' + catColors[i] + ';flex-shrink:0;"></div>' +
+              '<span style="flex:1;">' + (CAT_ICONS[k] || '•') + ' ' + k + '</span>' +
+              '<span style="font-weight:700;">' + Math.round(catValues[i] / total * 100) + '%</span>' +
+            '</div>'
+          ).join('');
+        } else {
+          document.getElementById('cat-legend').innerHTML = '<p class="chart-empty-msg" style="padding:0;">Add expenses to see breakdown</p>';
+        }
+      }
+    }
+
+    function updateBudgetBar() {
+      const budget = parseFloat(document.getElementById('trip-budget').value) || 0;
+      const total  = expenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+      if (budget > 0) {
+        const pct   = Math.min(Math.round(total / budget * 100), 100);
+        const bar   = document.getElementById('budget-bar');
+        document.getElementById('budget-bar-section').style.display = 'block';
+        bar.style.width = pct + '%';
+        bar.className   = 'budget-bar-fill' + (pct >= 100 ? ' danger' : pct >= 80 ? ' warning' : '');
+        document.getElementById('bar-label').textContent = formatINR(total) + ' / ' + formatINR(budget) + ' (' + pct + '%)';
+      } else {
+        document.getElementById('budget-bar-section').style.display = 'none';
+      }
+    }
+
+    // ── Add Expense ───────────────────────────────────────────────────────────
+    document.getElementById('add-expense-btn').addEventListener('click', function() {
+      const name     = (document.getElementById('exp-name').value || '').trim();
+      const amount   = parseFloat(document.getElementById('exp-amount').value);
+      const category = document.getElementById('exp-cat').value;
+      const day      = parseInt(document.getElementById('exp-day').value) || 1;
+
+      if (!name)           { alert('Please enter a description.'); return; }
+      if (!amount || amount <= 0) { alert('Please enter a valid amount greater than 0.'); return; }
+
+      expenses.push({ name, amount, category, day, time: new Date().toLocaleTimeString('en-IN') });
+      saveExpenses();
+      render();
+      document.getElementById('exp-name').value   = '';
+      document.getElementById('exp-amount').value = '';
+      document.getElementById('exp-name').focus();
+    });
+
+    // Also submit on Enter in amount field
+    document.getElementById('exp-amount').addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') document.getElementById('add-expense-btn').click();
+    });
+
+    // ── Delete Expense ────────────────────────────────────────────────────────
+    window.deleteExpense = function(i) {
+      if (i < 0 || i >= expenses.length) return;
+      expenses.splice(i, 1);
+      saveExpenses();
+      render();
+    };
+
+    // ── Clear All ─────────────────────────────────────────────────────────────
+    document.getElementById('clear-btn').addEventListener('click', function() {
+      if (!expenses.length) { alert('No expenses to clear.'); return; }
+      if (confirm('Clear all ' + expenses.length + ' expense(s)? This cannot be undone.')) {
+        expenses = [];
+        saveExpenses();
+        render();
+      }
+    });
+
+    // ── Budget input ──────────────────────────────────────────────────────────
+    document.getElementById('trip-budget').addEventListener('input', function() {
+      renderSummary();
+      updateBudgetBar();
+    });
+
+    // ── Chart type toggle ─────────────────────────────────────────────────────
+    document.querySelectorAll('.chart-type-btn').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        document.querySelectorAll('.chart-type-btn').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        currentChartType = this.dataset.type;
+        updateCharts();
+      });
+    });
+
+    // ── Export CSV ────────────────────────────────────────────────────────────
+    document.getElementById('export-btn').addEventListener('click', function() {
+      if (!expenses.length) { alert('No expenses to export.'); return; }
+      const header = 'Day,Description,Category,Amount (₹),Time\n';
+      const rows   = expenses.map(e => e.day + ',"' + (e.name||'').replace(/"/g,'""') + '",' + (e.category||'') + ',' + (e.amount||0) + ',' + (e.time||'')).join('\n');
+      const blob   = new Blob([header + rows], { type: 'text/csv' });
+      const url    = URL.createObjectURL(blob);
+      const a      = document.createElement('a');
+      a.href       = url;
+      a.download   = 'travel_expenses_' + new Date().toISOString().slice(0,10) + '.csv';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+
+    // ── Initial render ────────────────────────────────────────────────────────
+    render();
+    updateBudgetBar();
+  </script>
+</body>
+</html>

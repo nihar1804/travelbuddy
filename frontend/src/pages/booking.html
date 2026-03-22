@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Book Your Stay — Travel Buddy</title>
+  <meta name="description" content="Submit your travel booking request and receive an instant confirmation email." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌏</text></svg>" />
+  <link rel="stylesheet" href="/src/css/main.css" />
+  <style>
+    .page-root { min-height:100vh; padding-top:80px; }
+    .booking-layout { display:grid; grid-template-columns:1fr 400px; gap:32px; padding:40px 0; align-items:start; }
+    .booking-info { position:sticky; top:88px; }
+    .info-card { border-radius:var(--r-xl); overflow:hidden; }
+    .info-header { background:var(--grad-primary); padding:24px; }
+    .info-header h3 { color:white; }
+    .info-body { background:var(--bg-card); border:1px solid var(--border); border-top:none; padding:24px; }
+    .info-feature { display:flex; gap:12px; padding:10px 0; border-bottom:1px solid var(--border); font-size:0.875rem; }
+    .info-feature:last-child { border:none; }
+    .info-feature .ff { font-size:1.3rem; }
+    .success-card { display:none; text-align:center; padding:40px; }
+    .success-icon { font-size:4rem; animation:float 3s ease-in-out infinite; margin-bottom:20px; }
+    @media (max-width:900px) { .booking-layout { grid-template-columns:1fr; } .booking-info { position:static; } }
+  </style>
+</head>
+<body>
+  <nav class="navbar" id="navbar">
+    <a class="nav-logo" href="/"><div class="logo-icon">🌏</div><span>Travel<span class="gradient-text">Buddy</span></span></a>
+    <div class="nav-links">
+      <a href="/src/pages/planner.html" class="nav-link">✈️ Plan Trip</a>
+      <a href="/src/pages/explore.html" class="nav-link">🗺️ Explore</a>
+
+      <a href="/src/pages/booking.html" class="nav-link active">📅 Book</a>
+    </div>
+    <div class="nav-actions">
+      <button class="theme-toggle" id="theme-toggle">🌙</button>
+      <a href="/src/pages/auth.html" class="btn btn-primary btn-sm" id="nav-auth-btn">Login</a>
+    </div>
+  </nav>
+
+  <main class="page-root">
+    <div class="container">
+      <div class="section-header" style="padding-top:40px;" data-reveal>
+        <div class="section-tag">📅 Booking</div>
+        <h1>Book Your Stay</h1>
+        <p>Fill in your travel details and get an instant email confirmation</p>
+      </div>
+
+      <div class="booking-layout">
+        <!-- Booking Form -->
+        <div class="card" data-reveal>
+          <h3 style="margin-bottom:24px;">📋 Trip Details</h3>
+          <form id="booking-form" onsubmit="handleBooking(event)">
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">👤 Full Name *</label>
+                <div class="input-group"><span class="input-icon">👤</span>
+                  <input type="text" class="form-input" id="bk-name" placeholder="Rahul Mishra" required />
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">📧 Email *</label>
+                <div class="input-group"><span class="input-icon">📧</span>
+                  <input type="email" class="form-input" id="bk-email" placeholder="rahul@email.com" required />
+                </div>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">📱 Phone (optional)</label>
+                <div class="input-group"><span class="input-icon">📱</span>
+                  <input type="tel" class="form-input" id="bk-phone" placeholder="+91 98765 43210" />
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">📍 Destination *</label>
+                <div class="input-group"><span class="input-icon">📍</span>
+                  <input type="text" class="form-input" id="bk-dest" placeholder="Puri / Daringbadi / Goa" required list="cities-list" />
+                </div>
+              </div>
+            </div>
+
+            <datalist id="cities-list">
+              <option value="Puri"><option value="Konark"><option value="Daringbadi"><option value="Koraput">
+              <option value="Chilika"><option value="Gopalpur"><option value="Rishikesh"><option value="Goa">
+            </datalist>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">📅 Date of Arrival *</label>
+                <input type="date" class="form-input" id="bk-checkin" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label">📅 Date of Departure *</label>
+                <input type="date" class="form-input" id="bk-checkout" required />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">🏍️ Travel Mode</label>
+                <select class="form-select" id="bk-mode">
+                  <option value="bike">🏍️ Bike</option>
+                  <option value="car">🚗 Car</option>
+                  <option value="train">🚂 Train</option>
+                  <option value="bus">🚌 Bus</option>
+                  <option value="flight">✈️ Flight</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">👥 Group Size</label>
+                <input type="number" class="form-input" id="bk-group" min="1" max="50" value="1" />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">💬 Special Requests</label>
+              <textarea class="form-textarea" id="bk-requests" placeholder="Any specific requirements, preferences or questions..."></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-full btn-lg" id="book-btn">
+              📅 Submit Booking Request
+            </button>
+            <p class="text-muted text-sm text-center mt-4">
+              ✉️ You'll receive an email confirmation immediately
+            </p>
+          </form>
+
+          <!-- Success State -->
+          <div class="success-card" id="success-card">
+            <div class="success-icon">✅</div>
+            <h3 style="margin-bottom:8px;" class="gradient-text">Booking Confirmed!</h3>
+            <p class="text-muted">Your request has been submitted successfully. Check your email for confirmation details. Our team will reach out within 24 hours.</p>
+            <div style="display:flex; gap:12px; justify-content:center; margin-top:24px; flex-wrap:wrap;">
+              <a href="/src/pages/planner.html" class="btn btn-primary">Plan Another Trip</a>
+              <a href="/src/pages/explore.html" class="btn btn-secondary">Explore More</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Info Card -->
+        <div class="booking-info" data-reveal>
+          <div class="info-card">
+            <div class="info-header">
+              <h3>🌟 Why Book With Us?</h3>
+              <p style="color:rgba(255,255,255,0.7); font-size:0.85rem; margin-top:4px;">Your perfect Odia trip, handled with care</p>
+            </div>
+            <div class="info-body">
+              <div class="info-feature">
+                <span class="ff">✉️</span>
+                <div><strong>Instant Email Confirmation</strong><p class="text-sm text-muted" style="margin-top:2px;">Get a detailed confirmation email right away</p></div>
+              </div>
+              <div class="info-feature">
+                <span class="ff">🤝</span>
+                <div><strong>24-Hour Response</strong><p class="text-sm text-muted" style="margin-top:2px;">Our team responds within 24 hours with your itinerary</p></div>
+              </div>
+              <div class="info-feature">
+                <span class="ff">🔒</span>
+                <div><strong>No Payment Required</strong><p class="text-sm text-muted" style="margin-top:2px;">Submit request for free — pay only after confirmation</p></div>
+              </div>
+              <div class="info-feature">
+                <span class="ff">🌿</span>
+                <div><strong>Local Expertise</strong><p class="text-sm text-muted" style="margin-top:2px;">Recommendations from Odia locals who know the best spots</p></div>
+              </div>
+              <div class="info-feature">
+                <span class="ff">📱</span>
+                <div><strong>WhatsApp Support</strong><p class="text-sm text-muted" style="margin-top:2px;">Direct support via WhatsApp for any trip queries</p></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card mt-6">
+            <h4 style="margin-bottom:16px;">📍 Popular Stays Near</h4>
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.875rem;">
+                <span>🏖️ Puri Beach Hotels</span><span class="badge badge-success">₹600–₹4k</span>
+              </div>
+              <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.875rem;">
+                <span>🏔️ Daringbadi Cottages</span><span class="badge badge-primary">₹800–₹2.5k</span>
+              </div>
+              <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.875rem;">
+                <span>🌿 Koraput Homestays</span><span class="badge badge-cyan">₹500–₹2k</span>
+              </div>
+              <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.875rem;">
+                <span>🛕 Puri Dharamshalas</span><span class="badge badge-warning">₹200–₹600</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <nav class="bottom-nav">
+    <div class="bottom-nav-inner">
+      <a class="bottom-nav-item" href="/"><span class="nav-icon">🏠</span>Home</a>
+      <a class="bottom-nav-item" href="/src/pages/planner.html"><span class="nav-icon">✈️</span>Plan</a>
+      <a class="bottom-nav-item" href="/src/pages/explore.html"><span class="nav-icon">🗺️</span>Explore</a>
+      <a class="bottom-nav-item" href="/src/pages/tracker.html"><span class="nav-icon">📊</span>Tracker</a>
+      <a class="bottom-nav-item active" href="/src/pages/booking.html"><span class="nav-icon">📅</span>Book</a>
+    </div>
+  </nav>
+
+  <script type="module">
+    import { initTheme, toggleTheme, initNavbar, initScrollReveal, updateNavAuth, api, showToast } from '/src/js/api.js';
+
+    let theme = initTheme(); initNavbar(); initScrollReveal(); updateNavAuth();
+    const themeBtn = document.getElementById('theme-toggle');
+    themeBtn.textContent = theme === 'dark' ? '☀️' : '🌙';
+    themeBtn.addEventListener('click', () => { theme = toggleTheme(); themeBtn.textContent = theme === 'dark' ? '☀️' : '🌙'; });
+
+    // Set min date to today
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('bk-checkin').min = today;
+    document.getElementById('bk-checkout').min = today;
+    document.getElementById('bk-checkin').addEventListener('change', e => {
+      document.getElementById('bk-checkout').min = e.target.value;
+    });
+
+    // Pre-fill destination from URL
+    const params = new URLSearchParams(location.search);
+    if (params.get('dest')) document.getElementById('bk-dest').value = params.get('dest');
+
+    window.handleBooking = async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('book-btn');
+      btn.disabled = true; btn.textContent = '⏳ Submitting...';
+      try {
+        await api.post('/booking/request', {
+          name: document.getElementById('bk-name').value,
+          email: document.getElementById('bk-email').value,
+          phone: document.getElementById('bk-phone').value,
+          destination: document.getElementById('bk-dest').value,
+          dateOfStay: document.getElementById('bk-checkin').value,
+          dateOfLeaving: document.getElementById('bk-checkout').value,
+          travelMode: document.getElementById('bk-mode').value,
+          groupSize: parseInt(document.getElementById('bk-group').value),
+          specialRequests: document.getElementById('bk-requests').value,
+        });
+        document.getElementById('booking-form').style.display = 'none';
+        document.getElementById('success-card').style.display = 'block';
+        showToast('Booking submitted! Check your email 📧', 'success', 5000);
+      } catch (err) {
+        showToast('Booking error: ' + err.message, 'error');
+        btn.disabled = false; btn.textContent = '📅 Submit Booking Request';
+      }
+    };
+  </script>
+</body>
+</html>
