@@ -1,7 +1,7 @@
 const OpenAI = require('openai');
 const Trip = require('../models/Trip');
 
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+const openai = process.env.OPENAI_API_KEY ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY }) : null;
 
 // Indian city coordinates (for map integration)
 const CITY_COORDS = {
